@@ -21,6 +21,7 @@ export const store = new ObjectStore<ValidationMethod>({
   email,
   url,
   date,
+  dateiso: dateISO,
   number,
   digits,
   equalto: equalTo,
@@ -127,19 +128,25 @@ function url({ blank, value }: ValidationMethodInput): boolean {
   return re.test(value);
 }
 
+const isoDate = /^\d{4}[\/\-](0?[1-9]|1[012])[\/\-](0?[1-9]|[12][0-9]|3[01])$/;
+
 /**
  * Validates that the field value is a valid ISO date format (YYYY-MM-DD or YYYY/MM/DD).
+ * Unlike jQuery's deprecated `date`, it doesn't use the Date constructor.
  * @param blank - whether the field is blank
  * @param value - field value
  * @return true if blank or valid ISO date format
  */
 function date({ blank, value }: ValidationMethodInput): boolean {
-  if (blank) {
-    return true;
-  }
+  return blank || isoDate.test(value);
+}
 
-  const re = /^\d{4}[\/\-](0?[1-9]|1[012])[\/\-](0?[1-9]|[12][0-9]|3[01])$/;
-  return re.test(value);
+/**
+ * jQuery's `dateISO`: the same check as `date`. A separate method, so that
+ * replacing `date` for a locale (e.g. methods_de) leaves `dateISO` as ISO.
+ */
+function dateISO({ blank, value }: ValidationMethodInput): boolean {
+  return blank || isoDate.test(value);
 }
 
 /**

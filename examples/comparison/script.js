@@ -24,10 +24,6 @@ function sharedConfig() {
         required: true,
         url: true,
       },
-      birthdate: {
-        required: true,
-        date: true,
-      },
       startDate: {
         required: true,
         dateISO: true,
@@ -128,10 +124,6 @@ function sharedConfig() {
       website: {
         required: 'Please enter a website URL',
         url: 'Please enter a valid URL (e.g., https://example.com)',
-      },
-      birthdate: {
-        required: 'Please enter your birth date',
-        date: 'Please enter a valid date (e.g., 12/31/1990)',
       },
       startDate: {
         required: 'Please enter a start date',

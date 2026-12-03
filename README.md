@@ -16,7 +16,7 @@ This library is a partial port of the [jQuery Validation Plugin](https://github.
 
 ## features
 
-- **18 built-in validation methods** - required, email, URL, number, date, minlength, and more
+- **19 built-in validation methods** - required, email, URL, number, date, minlength, and more
 - **Significantly smaller than jQuery Validation + jQuery** - Pure vanilla JavaScript with zero dependencies
 - **Declarative or programmatic API** - Define rules in HTML attributes or JavaScript
 - **Zero dependencies** - No jQuery required, works everywhere
@@ -28,7 +28,7 @@ This library is a partial port of the [jQuery Validation Plugin](https://github.
 
 ## tested against jquery-validation
 
-Every pull request runs a [parity suite](parity/README.md): 46 scenarios, each run on **jquery-validation 1.22.1 + jquery.validate.unobtrusive 4.0.0** and then on dino-validation, in Chromium, Firefox and WebKit. For each one it compares what the user would see: field classes and `aria-*` attributes, error labels, `data-valmsg-for` messages, the validation summary, focus, `remote` requests, and whether the form submitted.
+Every pull request runs a [parity suite](parity/README.md): 48 scenarios, each run on **jquery-validation 1.22.1 + jquery.validate.unobtrusive 4.0.0** and then on dino-validation, in Chromium, Firefox and WebKit. For each one it compares what the user would see: field classes and `aria-*` attributes, error labels, `data-valmsg-for` messages, the validation summary, focus, `remote` requests, and whether the form submitted.
 
 A few differences are deliberate. The suite lists them in [parity/README.md](parity/README.md#intentional-differences), and the API differences are in [migrating from jquery-validation](docs/jqv-migration.md).
 
@@ -224,7 +224,7 @@ if (dv.valid(emailInput)) {
   Core API methods (`dv.validate`, `dv.valid`, `dv.rules`, etc.)
 
 - ✅ **[[built-in validation methods]](docs/methods.md)**
-  Complete list of all 18 validation methods
+  Complete list of all 19 validation methods
 
 - ⚙️ **[[configuration]](docs/configuration.md)**
   Configuration options

@@ -241,6 +241,90 @@ test('date', async ({ page }) => {
   }
 });
 
+test("dateISO: same check as date, under jQuery's name", async ({ page }) => {
+  await page.goto('');
+
+  const results = await runMethodTests(page, 'dateISO', '#form', [
+    { blank: false, value: '1990-06-06', expected: true },
+    { blank: false, value: '1990/6/6', expected: true },
+    { blank: true, value: '', expected: true },
+
+    { blank: false, value: 'a', expected: false },
+    { blank: false, value: '12/31/1990', expected: false },
+    { blank: false, value: '1990-13-01', expected: false },
+  ]);
+
+  for (let i = 0; i < results.length; i++) {
+    expect(results[i]).toBe(true);
+  }
+});
+
+test('dateISO from rules, data-rule-dateISO and class="dateISO"', async ({
+  page,
+}) => {
+  await page.goto('');
+
+  const result = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<form id="isoForm">
+        <input name="a" value="a">
+        <input name="b" value="a" data-rule-dateISO="true">
+        <input name="c" value="a" class="dateISO">
+        <input name="d" value="2024-12-31" class="dateISO">
+      </form>`,
+    );
+    const v = dv.validate('#isoForm', { rules: { a: { dateISO: true } } })!;
+    v.form();
+    return v.errorList.map((e) => [
+      (e.element as HTMLInputElement).name,
+      e.message,
+    ]);
+  });
+
+  expect(result).toEqual([
+    ['a', 'Please enter a valid date (ISO).'],
+    ['b', 'Please enter a valid date (ISO).'],
+    ['c', 'Please enter a valid date (ISO).'],
+  ]);
+});
+
+test('replacing date (e.g. for a locale) leaves dateISO alone', async ({
+  page,
+}) => {
+  await page.goto('');
+
+  const result = await page.evaluate(() => {
+    dv.localize({ date: () => false });
+    return {
+      date: dv.methods.isDefault('date'),
+      dateISO: dv.methods.isDefault('dateISO'),
+    };
+  });
+
+  expect(result).toEqual({ date: false, dateISO: true });
+});
+
+test('an unknown method is skipped with a console error', async ({ page }) => {
+  await page.goto('');
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+
+  const valid = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<form id="unknownForm"><input name="a" value="x"></form>',
+    );
+    const v = dv.validate('#unknownForm', {
+      rules: { a: { nosuchmethod: true } },
+    })!;
+    return v.form();
+  });
+
+  expect(valid).toBe(true);
+  expect(errors.some((e) => e.includes('"nosuchmethod" not found'))).toBe(true);
+});
+
 test('required', async ({ page }) => {
   await page.goto('');
 

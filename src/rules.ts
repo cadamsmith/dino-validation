@@ -54,6 +54,7 @@ const classRuleSettings: Record<string, ValidationRuleset> = {
   email: { email: true },
   url: { url: true },
   date: { date: true },
+  dateiso: { dateiso: true },
   number: { number: true },
   digits: { digits: true },
   creditcard: { creditcard: true },

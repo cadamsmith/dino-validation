@@ -1,6 +1,6 @@
 # 🦖 dino-validation: methods
 
-dino-validation includes 18 built-in validation methods covering common validation scenarios.
+dino-validation includes 19 built-in validation methods covering common validation scenarios.
 
 ## `required`
 
@@ -92,6 +92,27 @@ Validates ISO 8601 date format (YYYY-MM-DD or YYYY/MM/DD).
 dv.validate('#myForm', {
   rules: {
     startDate: { date: true },
+  },
+});
+```
+
+**Accepts:** `2024-12-31`, `2024/12/31`
+**Rejects:** `12/31/2024`
+
+---
+
+## `dateISO`
+
+The same check as `date`, under jQuery Validation's name, so rules written for jQuery keep working. Replacing `date` for a locale (for example with `methods_de.js`) doesn't change `dateISO`.
+
+**Parameters:** None
+
+**Example:**
+
+```javascript
+dv.validate('#myForm', {
+  rules: {
+    startDate: { dateISO: true },
   },
 });
 ```

@@ -21,6 +21,36 @@ export const core: Scenario[] = [
     },
   },
 
+  ...(['invalid', 'valid'] as const).map((kind) => {
+    // one field per core jQuery method, filled with a value it rejects or accepts
+    const fields: [string, string, string, string][] = [
+      // name, rule, invalid value, valid value
+      ['email', 'email: true', 'a@', 'a@b.co'],
+      ['url', 'url: true', 'example', 'https://example.com'],
+      ['number', 'number: true', '1.2.3', '-1,234.5'],
+      ['digits', 'digits: true', '12a', '123'],
+      ['iso', 'dateISO: true', '12/31/1990', '1990-12-31'],
+      ['min', 'min: 5', '4', '5'],
+      ['max', 'max: 5', '6', '5'],
+      ['range', 'range: [1, 5]', '6', '3'],
+      ['minl', 'minlength: 3', 'ab', 'abc'],
+      ['maxl', 'maxlength: 3', 'abcd', 'abc'],
+      ['rangel', 'rangelength: [2, 3]', 'a', 'ab'],
+    ];
+    const value = (f: (typeof fields)[number]) =>
+      kind === 'invalid' ? f[2] : f[3];
+    return {
+      name: `core methods: ${kind} values`,
+      body: `<form id="f" action="/submit" method="post">${fields
+        .map((f) => `<input name="${f[0]}" id="${f[0]}" value="${value(f)}">`)
+        .join('')}${go}</form>`,
+      ...validate(
+        `{ rules: { ${fields.map((f) => `${f[0]}: { ${f[1]} }`).join(', ')} } }`,
+      ),
+      act: click('#go'),
+    };
+  }),
+
   // ---------- known divergences ----------
   {
     name: 'conditional rule: required { depends: fn }',

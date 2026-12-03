@@ -25,3 +25,22 @@ test('French localization - basic message replacement', async ({ page }) => {
     range: 'Veuillez fournir une valeur entre {0} et {1}.',
   });
 });
+
+test('localized messages with camelCase keys (equalTo, dateISO) are used', async ({
+  page,
+}) => {
+  await page.goto('');
+  await page.addScriptTag({ path: './dist/localization/messages_fr.js' });
+
+  const result = await page.evaluate(() => ({
+    equalto: dv.messages.get('equalto'),
+    equalTo: dv.messages.get('equalTo'),
+    dateiso: dv.messages.get('dateiso'),
+  }));
+
+  expect(result).toEqual({
+    equalto: 'Veuillez fournir encore la même valeur.',
+    equalTo: 'Veuillez fournir encore la même valeur.',
+    dateiso: 'Veuillez fournir une date valide (ISO).',
+  });
+});
