@@ -39,8 +39,7 @@ const EVENT_TARGETS = {
  * Event handler function type for validation events
  */
 type ValidationEventHandler =
-  | boolean
-  | ((element: FormControlElement, event: Event) => void);
+  boolean | ((element: FormControlElement, event: Event) => void);
 
 /**
  * Manages event delegation for form validation.
