@@ -25,7 +25,6 @@ test.describe('unobtrusive: parsing ASP.NET markup', () => {
         acceptTerms: r('#AcceptTerms'),
         color: r('#Color'),
         birthday: r('#Birthday'),
-        userName: r('#UserName'),
         city: r('#Address_City'),
       };
     });
@@ -52,8 +51,6 @@ test.describe('unobtrusive: parsing ASP.NET markup', () => {
       color: { dummy: true, required: true },
       // date comes from type="date"
       birthday: { dummy: true, required: true, date: true },
-      // remote is not supported yet
-      userName: { dummy: true },
       city: { dummy: true, required: true },
     });
   });
@@ -69,19 +66,6 @@ test.describe('unobtrusive: parsing ASP.NET markup', () => {
     }));
 
     expect(result).toEqual({ password: 'Password', city: 'Address_City' });
-  });
-
-  test('warns that data-val-remote is skipped', async ({ page }) => {
-    const warnings: string[] = [];
-    page.on('console', (msg) => {
-      if (msg.type() === 'warning') warnings.push(msg.text());
-    });
-
-    await page.goto(PAGE);
-
-    expect(warnings).toContain(
-      'dv: data-val-remote on "UserName" is not supported yet and was skipped.',
-    );
   });
 
   test('leaves forms without data-val alone', async ({ page }) => {
@@ -582,5 +566,73 @@ test.describe('unobtrusive: after a server post-back', () => {
     await expect(page.locator('[data-valmsg-summary] li')).not.toContainText([
       'The field Age must be between 18 and 120.',
     ]);
+  });
+});
+
+test.describe('unobtrusive: [Remote]', () => {
+  // the fixture's UserName field: data-val-remote-url="/?action=CheckUser&controller=Users"
+  // and data-val-remote-additionalfields="*.UserName,*.Email"
+  async function mockCheckUser(page: import('@playwright/test').Page) {
+    const requests: string[] = [];
+    await page.route(
+      (url) => url.searchParams.get('action') === 'CheckUser',
+      async (route) => {
+        const url = new URL(route.request().url());
+        requests.push(`${route.request().method()} ${url.search}`);
+        const name = url.searchParams.get('UserName');
+        await route.fulfill({
+          json:
+            name === 'admin'
+              ? false
+              : name === 'ada'
+                ? 'ada is taken. Try ada2.'
+                : true,
+        });
+      },
+    );
+    return requests;
+  }
+
+  test('sends the field and its additional fields', async ({ page }) => {
+    const requests = await mockCheckUser(page);
+    await page.goto(PAGE);
+
+    const valid = await page.evaluate(() => {
+      (document.querySelector('#Email') as HTMLInputElement).value =
+        'grace@example.com';
+      (document.querySelector('#UserName') as HTMLInputElement).value = 'grace';
+      return dv.validAsync('#UserName');
+    });
+
+    expect(valid).toBe(true);
+    expect(requests).toEqual([
+      'GET ?action=CheckUser&controller=Users&UserName=grace&Email=grace%40example.com',
+    ]);
+  });
+
+  test('shows the attribute message, or the message the server sends', async ({
+    page,
+  }) => {
+    await mockCheckUser(page);
+    await page.goto(PAGE);
+
+    const container = page.locator('[data-valmsg-for="UserName"]');
+    const userName = page.locator('#UserName');
+
+    await userName.fill('admin');
+    await userName.blur();
+    await expect(container).toHaveText("'UserName' is invalid.");
+    await expect(container).toHaveClass('field-validation-error');
+    await expect(userName).toHaveClass(/input-validation-error/);
+
+    await userName.fill('ada');
+    await userName.blur();
+    await expect(container).toHaveText('ada is taken. Try ada2.');
+
+    await userName.fill('grace');
+    await userName.blur();
+    await expect(container).toBeEmpty();
+    await expect(container).toHaveClass('field-validation-valid');
+    await expect(userName).not.toHaveClass(/input-validation-error/);
   });
 });

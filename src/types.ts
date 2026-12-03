@@ -4,6 +4,7 @@ export interface ValidatorSettings {
   ignore: string;
   errorClass: string;
   validClass: string;
+  pendingClass: string;
   errorElement: string;
   wrapper: string | null;
   errorLabelContainer: string | null;
@@ -71,9 +72,37 @@ export type ValidationMethodInput = {
   length: number;
   element: FormControlElement;
   param: any;
+  /**
+   * Aborted when the result is no longer needed (the field was validated
+   * again, or the form was reset). Pass it to fetch() in async methods.
+   * Always set when the validator calls the method.
+   */
+  signal?: AbortSignal;
 };
 
-export type ValidationMethod = (input: ValidationMethodInput) => boolean;
+/**
+ * Result of an async validation method: true (or "true") when valid;
+ * false, or a string to use as the error message, when invalid.
+ */
+export type AsyncValidationResult = boolean | string;
+
+export type ValidationMethod = (
+  input: ValidationMethodInput,
+) => boolean | Promise<AsyncValidationResult>;
+
+/** Parameter of the `remote` method: a URL, or request options. */
+export type RemoteParam =
+  | string
+  | {
+      url: string;
+      /** HTTP method (default GET); `method` is accepted too */
+      type?: string;
+      method?: string;
+      /** extra fields to send; functions are called for their current value */
+      data?: Record<string, unknown | (() => unknown)>;
+      /** extra request headers */
+      headers?: Record<string, string>;
+    };
 
 export interface FormControlElement extends HTMLElement {
   form: HTMLFormElement;

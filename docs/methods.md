@@ -1,6 +1,6 @@
 # 🦖 dino-validation: methods
 
-dino-validation includes 17 built-in validation methods covering common validation scenarios.
+dino-validation includes 18 built-in validation methods covering common validation scenarios.
 
 ## `required`
 
@@ -418,4 +418,53 @@ dv.validate('#myForm', {
     avatar: { extension: '.png,.jpg' },
   },
 });
+```
+
+---
+
+## `remote`
+
+Asks the server whether the value is valid, for checks only the server can do (e.g. "is this username free?"). The request runs in the background; see [async validation](custom-methods.md#async-methods) for what happens meanwhile.
+
+**Parameters:** `string` - URL, or `object`:
+
+- `url` (string): URL of the check
+- `type` (string, optional): HTTP method, `GET` (default) or `POST` (`method` also works)
+- `data` (object, optional): extra fields to send; function values are called for their current value
+- `headers` (object, optional): extra request headers
+
+The field is sent as `name=value` together with `data`: in the query string for `GET`, form-encoded in the body for `POST`. The server answers with JSON: `true` when valid; `false` (shows the field's message, by default _Please fix this field._) or a string (shown as the message) when invalid. A failed request (network error, non-2xx status) counts as invalid, and is retried the next time the field is validated.
+
+The answer is reused until the value (or `data`) changes, so a field is not checked again on every submit. Blank fields send no request: add `required` to make them mandatory.
+
+**Example:**
+
+```html
+<!-- Data attribute -->
+<input type="text" name="username" data-rule-remote="/api/check-username" />
+```
+
+```javascript
+dv.validate('#myForm', {
+  rules: {
+    username: {
+      required: true,
+      remote: {
+        url: '/api/check-username',
+        type: 'POST',
+        data: {
+          email: () => document.querySelector('#email').value,
+        },
+      },
+    },
+  },
+  messages: {
+    username: { remote: 'That username is taken.' },
+  },
+});
+```
+
+```javascript
+// server (any framework): GET /api/check-username?username=ada&email=...
+// → true | false | "ada is taken. Try ada2."
 ```

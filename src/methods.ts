@@ -1,4 +1,9 @@
-import { ValidationMethod, ValidationMethodInput } from './types';
+import {
+  AsyncValidationResult,
+  RemoteParam,
+  ValidationMethod,
+  ValidationMethodInput,
+} from './types';
 import { ObjectStore } from './objectStore';
 
 /**
@@ -22,6 +27,7 @@ export const store = new ObjectStore<ValidationMethod>({
   nonalphamin: nonAlphaMin,
   creditcard: creditCard,
   extension,
+  remote,
 });
 
 /**
@@ -269,4 +275,63 @@ function extension({
   }
 
   return re.test(value);
+}
+
+/**
+ * Asks the server whether the value is valid (e.g. "is this username free?").
+ * Sends the field as `name=value` (plus any `data`), GET by default, and
+ * expects JSON: true when valid; false, or an error message, when invalid.
+ * Results are cached by the validator until the value or data changes.
+ * @return true if blank, otherwise a promise of the server's answer
+ */
+function remote({
+  blank,
+  value,
+  element,
+  param,
+  signal,
+}: ValidationMethodInput): boolean | Promise<AsyncValidationResult> {
+  if (blank) {
+    return true;
+  }
+
+  const options = (
+    typeof param === 'string' ? { url: param } : param
+  ) as Exclude<RemoteParam, string>;
+  const method = (options.type || options.method || 'GET').toUpperCase();
+
+  const fields = new URLSearchParams();
+  fields.append(element.name, value);
+  Object.entries(options.data ?? {}).forEach(([key, item]) => {
+    const fieldValue = typeof item === 'function' ? item() : item;
+    fields.set(key, fieldValue == null ? '' : String(fieldValue));
+  });
+
+  const url = new URL(options.url, document.baseURI);
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  // like jQuery: marks the request as AJAX, but only on the same origin
+  // (on another origin it would need a CORS preflight)
+  if (url.origin === location.origin) {
+    headers['X-Requested-With'] = 'XMLHttpRequest';
+  }
+  const init: RequestInit = {
+    method,
+    headers: { ...headers, ...options.headers },
+  };
+  if (signal) {
+    init.signal = signal;
+  }
+
+  if (method === 'GET' || method === 'HEAD') {
+    fields.forEach((fieldValue, key) => url.searchParams.set(key, fieldValue));
+  } else {
+    init.body = fields;
+  }
+
+  return fetch(url, init).then((response) => {
+    if (!response.ok) {
+      throw new Error(`remote: ${response.status} ${response.statusText}`);
+    }
+    return response.json();
+  });
 }

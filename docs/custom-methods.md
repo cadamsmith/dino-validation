@@ -5,7 +5,8 @@ Extend dino-validation with custom validation rules for your specific needs.
 **Validator Function Signature:**
 
 ```typescript
-function({ blank, value, values, length, element, param }): boolean
+function({ blank, value, values, length, element, param, signal }):
+  boolean | Promise<boolean | string>
 ```
 
 **Input Parameters:**
@@ -16,8 +17,41 @@ function({ blank, value, values, length, element, param }): boolean
 - `length` (number): For text inputs, character count; for select/checkboxes/radios, number of selected/checked items
 - `element` (FormControlElement): The input element
 - `param` (any): Parameter passed in rule definition
+- `signal` (AbortSignal): aborted when the result is no longer needed (see [async methods](#async-methods))
 
-**Return Value:** `true` if valid, `false` if invalid
+**Return Value:** `true` if valid, `false` if invalid, or a promise (see [async methods](#async-methods))
+
+## async methods
+
+A method can return a promise, for checks that need the server or other async work. The built-in [`remote`](methods.md#remote) method works this way. The promise resolves to:
+
+- `true` (or `"true"`) when valid
+- `false` when invalid, to show the method's message
+- a string when invalid, to show that string as the message
+
+A rejected promise counts as invalid, with the method's message.
+
+While a promise is pending:
+
+- The field gets the [`pendingClass`](configuration.md#pendingclass) (`pending`) and keeps the message it had. It is not marked valid or invalid yet.
+- `dv.valid()` and `validator.form()` do not count it as an error, as in jQuery Validation. Use [`dv.validAsync()`](api-reference.md#dvvalidasyncselector) to wait for the answer.
+- Submitting the form waits for it. If everything is valid when it settles, the form is submitted again, with the same submit button. Otherwise the errors are shown and the form is not submitted.
+- If the field is validated again (the user types), `signal` is aborted and the result is ignored. Pass `signal` to `fetch()` so the request is cancelled too.
+
+Results are cached per field: while the value and `param` are unchanged, the method is not called again (a failed request is retried on the next validation the user starts). Function values in `param` are called to compare it.
+
+```javascript
+dv.addMethod(
+  'domainexists',
+  async ({ blank, value, signal }) => {
+    if (blank) return true;
+    const domain = value.split('@')[1];
+    const response = await fetch(`/api/domains/${domain}`, { signal });
+    return response.ok || `We couldn't find ${domain}.`;
+  },
+  'Please use an existing email domain.',
+);
+```
 
 ## examples
 

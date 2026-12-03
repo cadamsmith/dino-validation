@@ -25,6 +25,7 @@ export const store = new ObjectStore<string>({
   nonalphamin: 'Please enter at least {0} non-alphabetic characters.',
   creditcard: 'Please enter a valid credit card number.',
   extension: 'Please enter a value with a valid extension.',
+  remote: 'Please fix this field.',
 });
 
 /**

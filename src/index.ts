@@ -116,6 +116,44 @@ export function valid(selector: string | HTMLElement | HTMLElement[]): boolean {
 }
 
 /**
+ * Like `dv.valid`, but waits for async validations (such as `remote`) to
+ * finish, and resolves with the final result.
+ *
+ * @param selector - Element(s) to validate:
+ * CSS selector, element, or array of elements
+ * @returns Promise of true if all elements are valid, false otherwise
+ * @example
+ * if (await dv.validAsync('#signupForm')) {
+ *   await saveDraft();
+ * }
+ */
+export async function validAsync(
+  selector: string | HTMLElement | HTMLElement[],
+): Promise<boolean> {
+  let result = valid(selector);
+
+  const first =
+    typeof selector === 'string'
+      ? document.querySelector(selector)
+      : Array.isArray(selector)
+        ? selector[0]
+        : selector;
+  const form =
+    first instanceof HTMLFormElement
+      ? first
+      : ((first as FormControlElement | null)?.form ?? null);
+  const validator = form ? validatorStore.get(form) : undefined;
+
+  // wait for the answers, then validate again with them; repeat if a field
+  // changed meanwhile and started a new request
+  while (validator?.pendingRequest) {
+    await validator.settled();
+    result = validator.withCachedResults(() => valid(selector));
+  }
+  return result;
+}
+
+/**
  * Gets the validation rules for an element.
  *
  * @param selector - CSS selector string or HTMLElement
@@ -229,6 +267,7 @@ export { methods };
 export default {
   validate,
   valid,
+  validAsync,
   rules,
   addMethod,
   localize,

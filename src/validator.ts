@@ -22,6 +22,31 @@ import {
   ValidationRuleset,
   ValidatorSettings,
 } from './types';
+
+/** A cached result of an async method, for one field and method. */
+interface AsyncResult {
+  /** value and parameters the result is for */
+  key: string;
+  /** true if valid, otherwise the error message (or null for the default) */
+  result: true | string | null;
+  /** the request failed: retried on the next validation the user starts */
+  failed: boolean;
+}
+
+function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
+  return !!value && typeof (value as PromiseLike<unknown>).then === 'function';
+}
+
+/** Identifies the input of an async method: its values and parameters. */
+function asyncKey(values: string[], param: unknown): string {
+  try {
+    return JSON.stringify([values, param], (_key, value) =>
+      typeof value === 'function' ? value() : value,
+    );
+  } catch {
+    return JSON.stringify(values);
+  }
+}
 import { ValidatorDefaults } from './defaults';
 
 export class Validator {
@@ -47,6 +72,30 @@ export class Validator {
 
   /** whether init() added the novalidate attribute (so destroy() removes it) */
   private addedNoValidate = false;
+
+  /** number of async validations (e.g. remote) still running */
+  pendingRequest = 0;
+
+  /** running async validations by field name */
+  private pending: Record<
+    string,
+    { controller: AbortController; method: string; key: string }
+  > = {};
+
+  /** cached async results by field name, then method */
+  private asyncResults: Record<string, Record<string, AsyncResult>> = {};
+
+  /** a submit is waiting for the running async validations */
+  private formSubmitted = false;
+
+  /** the button that started the held submit */
+  private heldSubmitter: HTMLElement | null = null;
+
+  /** while > 0, cached failed requests are reused instead of retried */
+  private reuseFailed = 0;
+
+  /** callbacks waiting for pendingRequest to reach 0 */
+  private settleWaiters: (() => void)[] = [];
 
   settings: ValidatorSettings = ValidatorDefaults;
 
@@ -145,6 +194,7 @@ export class Validator {
       () => this.form(),
       () => this.focusInvalid(),
       (element) => this.shouldIgnore(element),
+      (submitter) => this.holdSubmit(submitter),
     );
     this.eventManager.attachEventHandlers();
   }
@@ -204,6 +254,7 @@ export class Validator {
    * @return true if the form is valid, false otherwise
    */
   form(): boolean {
+    this.retryFailedRequests();
     this.prepareForm();
     this.currentElements = this.elements();
     for (const element of this.currentElements) {
@@ -216,6 +267,7 @@ export class Validator {
       this.eventManager.triggerInvalidForm(this.errorList);
     }
     this.showErrors();
+    this.notifySettled();
     return this.valid();
   }
 
@@ -225,6 +277,7 @@ export class Validator {
    * @return true if the element is valid, false otherwise
    */
   element(element: FormControlElement): boolean {
+    this.retryFailedRequests();
     const target = this.validationTargetFor(element);
     if (target === undefined) {
       delete this.invalid[element.name];
@@ -249,6 +302,7 @@ export class Validator {
     // add aria-invalid status for screen readers
     element.setAttribute('aria-invalid', (!result).toString());
 
+    this.notifySettled();
     return result;
   }
 
@@ -332,7 +386,10 @@ export class Validator {
    */
   validElements(): FormControlElement[] {
     const invalid = this.invalidElements();
-    return this.currentElements.filter((el) => !invalid.includes(el));
+    // fields with a running async validation are not known to be valid yet
+    return this.currentElements.filter(
+      (el) => !invalid.includes(el) && !(el.name in this.pending),
+    );
   }
 
   /**
@@ -360,6 +417,16 @@ export class Validator {
     const length = getValueLength(element, this.currentForm);
     const blank = isBlankElement(element, this.currentForm);
 
+    // a running async validation for a previous value is out of date
+    const running = this.pending[element.name];
+    if (
+      running &&
+      (!(running.method in rules) ||
+        running.key !== asyncKey(values, rules[running.method]))
+    ) {
+      this.abortRequest(element);
+    }
+
     for (const method in rules) {
       const rule = { method, parameters: rules[method]! };
 
@@ -369,7 +436,18 @@ export class Validator {
         continue;
       }
 
-      try {
+      // async methods: reuse the result while the value is unchanged
+      const cached = this.asyncResults[element.name]?.[method];
+      if (cached && cached.key === asyncKey(values, rule.parameters)) {
+        if (cached.result === true) {
+          continue;
+        }
+        this.formatAndAdd(element, rule, cached.result ?? undefined);
+        return false;
+      }
+
+      if (this.pending[element.name]?.method !== method) {
+        const controller = new AbortController();
         const result = methodFunc({
           blank,
           value: value,
@@ -377,21 +455,192 @@ export class Validator {
           length,
           element,
           param: rule.parameters,
+          signal: controller.signal,
         });
 
-        if (!result) {
-          this.formatAndAdd(element, rule);
-          return false;
+        if (!isPromiseLike(result)) {
+          if (!result) {
+            this.formatAndAdd(element, rule);
+            return false;
+          }
+          continue;
         }
-      } catch (e) {
-        throw e;
+
+        const key = asyncKey(values, rule.parameters);
+        this.startRequest(element, { controller, method, key });
+        result.then(
+          (response) => this.finishRequest(element, key, controller, response),
+          () => this.finishRequest(element, key, controller, null),
+        );
       }
+
+      // Pending: not an error (yet). Keep the current message visible and
+      // stop here; the field is validated again when the answer arrives.
+      const shown = this.errorsFor(element);
+      this.toHide = this.toHide.filter((el) => !shown.includes(el));
+      return true;
     }
 
     if (objectLength(rules)) {
       this.successList.push(element);
     }
     return true;
+  }
+
+  /**
+   * Returns a promise that resolves once no async validations are running.
+   */
+  settled(): Promise<void> {
+    if (this.pendingRequest === 0) {
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => this.settleWaiters.push(resolve));
+  }
+
+  /**
+   * Runs fn reusing the results of failed requests instead of retrying them.
+   * @internal
+   */
+  withCachedResults<T>(fn: () => T): T {
+    this.reuseFailed++;
+    try {
+      return fn();
+    } finally {
+      this.reuseFailed--;
+    }
+  }
+
+  private retryFailedRequests(): void {
+    if (this.reuseFailed) {
+      return;
+    }
+    Object.values(this.asyncResults).forEach((byMethod) => {
+      Object.keys(byMethod).forEach((method) => {
+        if (byMethod[method]!.failed) {
+          delete byMethod[method];
+        }
+      });
+    });
+  }
+
+  private startRequest(
+    element: FormControlElement,
+    request: { controller: AbortController; method: string; key: string },
+  ): void {
+    this.abortRequest(element);
+    this.pending[element.name] = request;
+    this.pendingRequest++;
+    if (this.settings.pendingClass) {
+      element.classList.add(this.settings.pendingClass);
+    }
+  }
+
+  private abortRequest(element: FormControlElement): void {
+    const running = this.pending[element.name];
+    if (!running) {
+      return;
+    }
+
+    running.controller.abort();
+    this.endRequest(element);
+
+    // the user changed the field while a submit was waiting: drop the submit
+    if (this.pendingRequest === 0) {
+      this.formSubmitted = false;
+      this.heldSubmitter = null;
+    }
+  }
+
+  private endRequest(element: FormControlElement): void {
+    delete this.pending[element.name];
+    this.pendingRequest = Math.max(0, this.pendingRequest - 1);
+    if (this.settings.pendingClass) {
+      element.classList.remove(this.settings.pendingClass);
+    }
+  }
+
+  private finishRequest(
+    element: FormControlElement,
+    key: string,
+    controller: AbortController,
+    response: unknown,
+  ): void {
+    // a newer validation, a reset or destroy() replaced this one
+    const running = this.pending[element.name];
+    if (controller.signal.aborted || running?.controller !== controller) {
+      return;
+    }
+    this.endRequest(element);
+
+    const valid = response === true || response === 'true';
+    (this.asyncResults[element.name] ??= {})[running.method] = {
+      key,
+      result: valid
+        ? true
+        : typeof response === 'string' && response !== ''
+          ? response
+          : null,
+      failed: response === null,
+    };
+
+    // validate the field again: the answer is cached now, and any rules
+    // after the async one run too (unless the field or validator is gone)
+    if (validatorStore.get(this.currentForm) === this && element.isConnected) {
+      this.withCachedResults(() => this.element(element));
+    }
+
+    if (this.pendingRequest === 0) {
+      this.resumeSubmit();
+      this.notifySettled();
+    }
+  }
+
+  /** Called on submit while async validations are running. */
+  private holdSubmit(submitter: HTMLElement | null): boolean {
+    if (this.pendingRequest === 0) {
+      return false;
+    }
+    this.formSubmitted = true;
+    this.heldSubmitter = submitter;
+    return true;
+  }
+
+  /** Submits the held submit once everything is valid, as the user meant to. */
+  private resumeSubmit(): void {
+    if (!this.formSubmitted) {
+      return;
+    }
+    this.formSubmitted = false;
+    const submitter = this.heldSubmitter;
+    this.heldSubmitter = null;
+
+    this.withCachedResults(() => {
+      if (!this.form()) {
+        this.focusInvalid();
+        return;
+      }
+      if (this.holdSubmit(submitter)) {
+        return;
+      }
+
+      const form = this.currentForm;
+      const isSubmitter =
+        submitter instanceof HTMLElement &&
+        (submitter as HTMLButtonElement).form === form &&
+        submitter.matches(
+          'button[type="submit"], button:not([type]), input[type="submit"], input[type="image"]',
+        );
+      form.requestSubmit(isSubmitter ? submitter : undefined);
+    });
+  }
+
+  private notifySettled(): void {
+    if (this.pendingRequest !== 0) {
+      return;
+    }
+    const waiters = this.settleWaiters;
+    this.settleWaiters = [];
+    waiters.forEach((resolve) => resolve());
   }
 
   /**
@@ -468,9 +717,8 @@ export class Validator {
   formatAndAdd(
     element: FormControlElement,
     rule: { method: string; parameters: any },
+    message: string = this.getMessage(element, rule),
   ): void {
-    const message = this.getMessage(element, rule);
-
     this.errorList.push({ message, element, method: rule.method });
     this.errorMap[element.name] = message;
     this.submitted[element.name] = message;
@@ -662,6 +910,22 @@ export class Validator {
   }
 
   resetForm(): void {
+    // stop running async validations and forget their results
+    Object.entries(this.pending).forEach(([name, { controller }]) => {
+      controller.abort();
+      if (this.settings.pendingClass) {
+        findByName(this.currentForm, name).forEach((el) =>
+          el.classList.remove(this.settings.pendingClass),
+        );
+      }
+    });
+    this.pending = {};
+    this.pendingRequest = 0;
+    this.asyncResults = {};
+    this.formSubmitted = false;
+    this.heldSubmitter = null;
+    this.notifySettled();
+
     this.invalid = {};
     this.submitted = {};
     this.prepareForm();
