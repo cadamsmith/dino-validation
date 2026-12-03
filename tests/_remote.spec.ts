@@ -291,7 +291,7 @@ test.describe('remote: submitting', () => {
   test('a submit waits for the request, then goes through', async ({
     page,
   }) => {
-    await mockServer(page);
+    const requests = await mockServer(page);
     await page.goto('');
     await page.evaluate(() => {
       (window as any).submits = [];
@@ -318,6 +318,7 @@ test.describe('remote: submitting', () => {
       .poll(() => page.evaluate(() => (window as any).submits))
       .toEqual([['remoteForm', 'save', 'save']]);
     await expect(page.locator('#handle')).not.toHaveClass(/pending/);
+    expect(requests).toEqual(['GET handle=slow-free']);
   });
 
   test('a submit waits for the request, then stops if invalid', async ({
@@ -413,4 +414,87 @@ test('custom async methods can return a promise of a message', async ({
   });
 
   expect(result).toEqual({ odd: false, message: '3 is odd.', even: true });
+});
+
+test('validAsync waits for a request started while it waits', async ({
+  page,
+}) => {
+  const requests = await mockServer(page);
+  await page.goto('');
+  await addForm(page);
+
+  const result = await page.evaluate(async () => {
+    const v = dv.validate('#remoteForm')!;
+    const field = document.querySelector('#handle') as HTMLInputElement;
+    field.value = 'slow-free';
+    const answer = dv.validAsync('#handle');
+
+    // the user changes the field before the first answer arrives
+    field.value = 'slow-taken';
+    v.element(field as any);
+
+    return await answer;
+  });
+
+  expect(result).toBe(false);
+  // (whether the aborted first request reaches the network depends on the browser)
+  expect(requests[requests.length - 1]).toBe('GET handle=slow-taken');
+});
+
+test('rules after remote run once the server says valid', async ({ page }) => {
+  await mockServer(page);
+  await page.goto('');
+
+  const result = await page.evaluate(async () => {
+    const form = document.createElement('form');
+    form.innerHTML = '<input name="handle" id="handle2" value="abc" />';
+    document.body.appendChild(form);
+    const v = dv.validate(form, {
+      rules: { handle: { remote: '/check-user', minlength: 5 } },
+    })!;
+
+    v.element(form.querySelector('input') as any);
+    await v.settled();
+    return {
+      invalid: v.numberOfInvalids(),
+      message: document.querySelector('#handle2-error')?.textContent,
+    };
+  });
+
+  expect(result).toEqual({
+    invalid: 1,
+    message: 'Please enter at least 5 characters.',
+  });
+});
+
+test('validating again with the same value reuses the running request', async ({
+  page,
+}) => {
+  await page.goto('');
+
+  const calls = await page.evaluate(async () => {
+    let calls = 0;
+    dv.addMethod(
+      'slowcheck',
+      () => {
+        calls++;
+        return new Promise<boolean>((resolve) =>
+          setTimeout(() => resolve(true), 50),
+        );
+      },
+      'Nope.',
+    );
+    const form = document.createElement('form');
+    form.innerHTML = '<input name="slow" id="slow" value="x" />';
+    document.body.appendChild(form);
+    const v = dv.validate(form, { rules: { slow: { slowcheck: true } } })!;
+
+    // as on blur, then submit
+    v.element(form.querySelector('input') as any);
+    v.form();
+    await v.settled();
+    return calls;
+  });
+
+  expect(calls).toBe(1);
 });

@@ -42,9 +42,9 @@ import { parse, adapters } from 'dino-validation/unobtrusive';
 
 | ~gzipped                 | jQuery stack    | dino-validation |
 | ------------------------ | --------------- | --------------- |
-| validation + unobtrusive | 8.2 KB + 2.2 KB | 7.3 KB + 2.4 KB |
+| validation + unobtrusive | 8.2 KB + 2.2 KB | 8.9 KB + 2.8 KB |
 | plus jQuery              | 27.0 KB         | —               |
-| **total**                | **~37 KB**      | **~10 KB**      |
+| **total**                | **~37 KB**      | **~12 KB**      |
 
 ## attribute support
 
@@ -180,4 +180,4 @@ If you create a form's validator yourself with `dv.validate(form, …)` before i
 - `data-val-date` maps to `unobtrusivedate` (jQuery Validation's lenient `date`), because dino-validation's own `date` only accepts ISO dates (`yyyy-mm-dd`), which is what `type="date"` inputs give.
 - `parse` adds rules to forms that already have a validator.
 - Form reset also empties the message containers.
-- `$(form).data('unobtrusiveValidation').validate()` → `dv.valid(form)`.
+- `$(form).data('unobtrusiveValidation').validate()` → `dv.validAsync(form)` (or `dv.valid(form)`, which doesn't wait for `[Remote]` answers).

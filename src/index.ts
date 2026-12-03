@@ -130,7 +130,7 @@ export function valid(selector: string | HTMLElement | HTMLElement[]): boolean {
 export async function validAsync(
   selector: string | HTMLElement | HTMLElement[],
 ): Promise<boolean> {
-  const result = valid(selector);
+  let result = valid(selector);
 
   const first =
     typeof selector === 'string'
@@ -144,12 +144,13 @@ export async function validAsync(
       : ((first as FormControlElement | null)?.form ?? null);
   const validator = form ? validatorStore.get(form) : undefined;
 
-  if (!validator || validator.pendingRequest === 0) {
-    return result;
+  // wait for the answers, then validate again with them; repeat if a field
+  // changed meanwhile and started a new request
+  while (validator?.pendingRequest) {
+    await validator.settled();
+    result = validator.withCachedResults(() => valid(selector));
   }
-
-  await validator.settled();
-  return validator.withCachedResults(() => valid(selector));
+  return result;
 }
 
 /**

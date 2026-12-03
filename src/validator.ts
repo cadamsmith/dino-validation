@@ -77,7 +77,10 @@ export class Validator {
   pendingRequest = 0;
 
   /** running async validations by field name */
-  private pending: Record<string, AbortController> = {};
+  private pending: Record<
+    string,
+    { controller: AbortController; method: string; key: string }
+  > = {};
 
   /** cached async results by field name, then method */
   private asyncResults: Record<string, Record<string, AsyncResult>> = {};
@@ -264,6 +267,7 @@ export class Validator {
       this.eventManager.triggerInvalidForm(this.errorList);
     }
     this.showErrors();
+    this.notifySettled();
     return this.valid();
   }
 
@@ -298,6 +302,7 @@ export class Validator {
     // add aria-invalid status for screen readers
     element.setAttribute('aria-invalid', (!result).toString());
 
+    this.notifySettled();
     return result;
   }
 
@@ -403,9 +408,6 @@ export class Validator {
   check(element: FormControlElement): boolean {
     element = this.validationTargetFor(element);
 
-    // a newer validation replaces any running async one
-    this.abortRequest(element);
-
     const rules = getRules(element, this.rules);
     const elValue = elementValue(element, this.currentForm);
 
@@ -414,6 +416,16 @@ export class Validator {
 
     const length = getValueLength(element, this.currentForm);
     const blank = isBlankElement(element, this.currentForm);
+
+    // a running async validation for a previous value is out of date
+    const running = this.pending[element.name];
+    if (
+      running &&
+      (!(running.method in rules) ||
+        running.key !== asyncKey(values, rules[running.method]))
+    ) {
+      this.abortRequest(element);
+    }
 
     for (const method in rules) {
       const rule = { method, parameters: rules[method]! };
@@ -434,37 +446,39 @@ export class Validator {
         return false;
       }
 
-      const controller = new AbortController();
-      const result = methodFunc({
-        blank,
-        value: value,
-        values,
-        length,
-        element,
-        param: rule.parameters,
-        signal: controller.signal,
-      });
+      if (this.pending[element.name]?.method !== method) {
+        const controller = new AbortController();
+        const result = methodFunc({
+          blank,
+          value: value,
+          values,
+          length,
+          element,
+          param: rule.parameters,
+          signal: controller.signal,
+        });
 
-      if (isPromiseLike(result)) {
-        // Pending: not an error (yet). Keep the current message visible
-        // and stop here; the result is shown when it arrives.
+        if (!isPromiseLike(result)) {
+          if (!result) {
+            this.formatAndAdd(element, rule);
+            return false;
+          }
+          continue;
+        }
+
         const key = asyncKey(values, rule.parameters);
-        this.startRequest(element, controller);
+        this.startRequest(element, { controller, method, key });
         result.then(
-          (response) =>
-            this.finishRequest(element, rule, key, controller, response),
-          () => this.finishRequest(element, rule, key, controller, null),
+          (response) => this.finishRequest(element, key, controller, response),
+          () => this.finishRequest(element, key, controller, null),
         );
-
-        const shown = this.errorsFor(element);
-        this.toHide = this.toHide.filter((el) => !shown.includes(el));
-        return true;
       }
 
-      if (!result) {
-        this.formatAndAdd(element, rule);
-        return false;
-      }
+      // Pending: not an error (yet). Keep the current message visible and
+      // stop here; the field is validated again when the answer arrives.
+      const shown = this.errorsFor(element);
+      this.toHide = this.toHide.filter((el) => !shown.includes(el));
+      return true;
     }
 
     if (objectLength(rules)) {
@@ -511,9 +525,10 @@ export class Validator {
 
   private startRequest(
     element: FormControlElement,
-    controller: AbortController,
+    request: { controller: AbortController; method: string; key: string },
   ): void {
-    this.pending[element.name] = controller;
+    this.abortRequest(element);
+    this.pending[element.name] = request;
     this.pendingRequest++;
     if (this.settings.pendingClass) {
       element.classList.add(this.settings.pendingClass);
@@ -521,19 +536,18 @@ export class Validator {
   }
 
   private abortRequest(element: FormControlElement): void {
-    const controller = this.pending[element.name];
-    if (!controller) {
+    const running = this.pending[element.name];
+    if (!running) {
       return;
     }
 
-    controller.abort();
+    running.controller.abort();
     this.endRequest(element);
 
     // the user changed the field while a submit was waiting: drop the submit
     if (this.pendingRequest === 0) {
       this.formSubmitted = false;
       this.heldSubmitter = null;
-      this.notifySettled();
     }
   }
 
@@ -547,73 +561,38 @@ export class Validator {
 
   private finishRequest(
     element: FormControlElement,
-    rule: { method: string; parameters: any },
     key: string,
     controller: AbortController,
     response: unknown,
   ): void {
     // a newer validation, a reset or destroy() replaced this one
-    if (
-      controller.signal.aborted ||
-      this.pending[element.name] !== controller
-    ) {
+    const running = this.pending[element.name];
+    if (controller.signal.aborted || running?.controller !== controller) {
       return;
     }
     this.endRequest(element);
 
-    const failed = response === null;
     const valid = response === true || response === 'true';
-    const message =
-      typeof response === 'string' && response !== '' && !valid
-        ? response
-        : null;
-
-    (this.asyncResults[element.name] ??= {})[rule.method] = {
+    (this.asyncResults[element.name] ??= {})[running.method] = {
       key,
-      result: valid ? true : message,
-      failed,
+      result: valid
+        ? true
+        : typeof response === 'string' && response !== ''
+          ? response
+          : null,
+      failed: response === null,
     };
 
-    // the field may have been removed or the validator destroyed meanwhile
+    // validate the field again: the answer is cached now, and any rules
+    // after the async one run too (unless the field or validator is gone)
     if (validatorStore.get(this.currentForm) === this && element.isConnected) {
-      if (valid) {
-        this.showAsyncSuccess(element);
-      } else {
-        this.showAsyncError(element, rule, message ?? undefined);
-      }
-      element.setAttribute('aria-invalid', (!valid).toString());
+      this.withCachedResults(() => this.element(element));
     }
 
     if (this.pendingRequest === 0) {
       this.resumeSubmit();
       this.notifySettled();
     }
-  }
-
-  private showAsyncSuccess(element: FormControlElement): void {
-    delete this.invalid[element.name];
-    delete this.errorMap[element.name];
-    this.errorList = this.errorList.filter((e) => e.element !== element);
-    if (!this.currentElements.includes(element)) {
-      this.currentElements.push(element);
-    }
-    this.successList.push(element);
-    this.toShow = [];
-    this.toHide = this.errorsFor(element);
-    this.showErrors();
-  }
-
-  private showAsyncError(
-    element: FormControlElement,
-    rule: { method: string; parameters: any },
-    message?: string,
-  ): void {
-    const text = message ?? this.getMessage(element, rule);
-    this.invalid[element.name] = text;
-    this.submitted[element.name] = text;
-    this.toShow = [];
-    this.toHide = [];
-    this.showErrors({ [element.name]: text });
   }
 
   /** Called on submit while async validations are running. */
@@ -932,7 +911,7 @@ export class Validator {
 
   resetForm(): void {
     // stop running async validations and forget their results
-    Object.entries(this.pending).forEach(([name, controller]) => {
+    Object.entries(this.pending).forEach(([name, { controller }]) => {
       controller.abort();
       if (this.settings.pendingClass) {
         findByName(this.currentForm, name).forEach((el) =>

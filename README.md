@@ -15,7 +15,7 @@ This library is a partial port of the [jQuery Validation Plugin](https://github.
 ## features
 
 - **18 built-in validation methods** - required, email, URL, number, date, minlength, and more
-- **Significantly smaller than jQuery Validation** - Pure vanilla JavaScript with zero dependencies
+- **Significantly smaller than jQuery Validation + jQuery** - Pure vanilla JavaScript with zero dependencies
 - **Declarative or programmatic API** - Define rules in HTML attributes or JavaScript
 - **Zero dependencies** - No jQuery required, works everywhere
 - **Modern ES6+** - ESM and UMD builds for all environments
