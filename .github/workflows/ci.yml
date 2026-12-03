@@ -11,19 +11,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  # formatting and test type-checks: once, not in every test job
+  lint:
     runs-on: ubuntu-latest
-
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - browser: chromium
-            projects: --project=chromium --project=mobile-chrome
-          - browser: firefox
-            projects: --project=firefox
-          - browser: webkit
-            projects: --project=webkit --project=mobile-safari
 
     steps:
       - uses: actions/checkout@v7
@@ -37,39 +27,90 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ hashFiles('package-lock.json') }}
-          restore-keys: |
-            playwright-${{ runner.os }}-${{ matrix.browser }}-
+      - name: Check formatting
+        run: npm run check-format
 
-      - name: Install Playwright browser
-        run: npx playwright install --with-deps ${{ matrix.browser }}
+      # the test types import dist/types, so build first
+      - name: Build
+        run: npm run build:ci
+
+      - name: Type-check tests
+        run: npm run type-check-tests
+
+  # one job per Playwright project, so they run in parallel
+  test:
+    name: test (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    # browsers and their system packages come preinstalled: no apt-get,
+    # whose mirror sometimes takes 5-20 minutes. The version must match
+    # @playwright/test in package-lock.json: bump both together.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --user 1001
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: chromium
+            project: chromium
+          - name: mobile-chrome
+            project: mobile-chrome
+          # Firefox is the slowest: split its tests in two
+          - name: firefox 1/2
+            project: firefox
+            shard: 1/2
+          - name: firefox 2/2
+            project: firefox
+            shard: 2/2
+          - name: webkit
+            project: webkit
+          - name: mobile-safari
+            project: mobile-safari
+          # the .min.js builds shorten internal names and drop warnings
+          - name: chromium, minified builds
+            project: chromium
+            minified: true
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
 
       - name: Build
         run: npm run build:ci
 
-      - name: Check formatting
-        run: npm run check-format
-
       - name: Run tests
-        run: npm run type-check-tests && npx playwright test ${{ matrix.projects }}
-
-      # the .min.js builds shorten internal names and drop warnings: test them too
-      - name: Run tests against minified builds
-        if: matrix.browser == 'chromium'
-        run: DV_MIN=1 npx playwright test --project=chromium
+        run: npx playwright test --project=${{ matrix.project }} ${{ matrix.shard && format('--shard={0}', matrix.shard) || '' }}
+        env:
+          DV_MIN: ${{ matrix.minified && '1' || '' }}
 
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report-${{ matrix.browser }}
+          name: playwright-report-${{ strategy.job-index }}
           path: playwright-report/
           retention-days: 7
+
+  # the single required check: passes only if lint and every test job pass
+  ci-passed:
+    if: always()
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: All CI jobs passed
+        run: |
+          test "${{ needs.lint.result }}" = success
+          test "${{ needs.test.result }}" = success
 
   audit:
     runs-on: ubuntu-latest
