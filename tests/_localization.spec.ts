@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 test('French localization - basic message replacement', async ({ page }) => {
   await page.goto('');

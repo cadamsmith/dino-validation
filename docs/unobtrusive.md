@@ -42,9 +42,9 @@ import { parse, adapters } from 'dino-validation/unobtrusive';
 
 | ~gzipped                 | jQuery stack    | dino-validation |
 | ------------------------ | --------------- | --------------- |
-| validation + unobtrusive | 8.2 KB + 2.2 KB | 8.9 KB + 2.8 KB |
+| validation + unobtrusive | 8.2 KB + 2.2 KB | 8.2 KB + 2.6 KB |
 | plus jQuery              | 27.0 KB         | —               |
-| **total**                | **~37 KB**      | **~12 KB**      |
+| **total**                | **~37 KB**      | **~11 KB**      |
 
 ## attribute support
 

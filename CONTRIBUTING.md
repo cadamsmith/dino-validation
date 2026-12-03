@@ -42,6 +42,7 @@ npm install
 - `npm run build:ci` - CI build (core + French localization + test lib)
 - `npm run build:full` - Full build (all localizations)
 - `npm test` - Run all tests
+- `npm run test:min` - Run all tests against the minified builds (`.min.js`)
 - `npm run format` - Format code with Prettier
 - `npm run check-format` - Check code formatting
 - `npm run type-check` - Run TypeScript type checking

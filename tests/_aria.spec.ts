@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 test('Invalid field adds aria-invalid=true', async ({ page }) => {
   await page.goto('');
