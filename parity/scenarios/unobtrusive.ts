@@ -241,7 +241,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: 'culture override of date reaches data-val-date fields',
-    issue: 62,
     unobtrusive: true,
     jq: `$.validator.methods.date = function (v, el) { return this.optional(el) || /^\\d{2}\\/\\d{2}\\/\\d{4}$/.test(v); };`,
     dv: `dv.localize({ date: ({ blank, value }) => blank || /^\\d{2}\\/\\d{2}\\/\\d{4}$/.test(value) });`,

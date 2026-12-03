@@ -196,3 +196,5 @@ Replaces default error messages or validation methods with localized versions. U
 **Returns:** None
 
 See [Localization](localization.md) for more information.
+
+`dv.methods.isDefault(name)` and `dv.messages.isDefault(name)` return whether a method or message is still the built-in one.

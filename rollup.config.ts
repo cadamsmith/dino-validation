@@ -81,6 +81,7 @@ const internalProperties = [
   'triggerInvalidForm',
   'validateCallback',
   // ObjectStore
+  '_defaults',
   '_store',
 ];
 

@@ -138,15 +138,19 @@ export const options: UnobtrusiveOptions = {};
 methods.set('__dummy__', () => true);
 
 /**
- * jQuery Validation's `date`: anything `new Date()` can parse, such as
- * "12/31/2020", which ASP.NET MVC 5 writes for DateTime fields with data-val-date.
- * dino-validation's own `date` only accepts ISO dates.
+ * The rule for `data-val-date`. By default jQuery Validation's `date`:
+ * anything `new Date()` can parse, such as "12/31/2020", which ASP.NET MVC 5
+ * writes for DateTime fields. dino-validation's own `date` only accepts ISO
+ * dates. If `date` has been replaced for a culture (`dv.localize({ date })`,
+ * or a `methods_*` localization), that one is used, as with jQuery.
  */
-methods.set(
-  'unobtrusivedate',
-  ({ blank, value }) =>
-    blank || !/Invalid|NaN/.test(new Date(value).toString()),
-);
+methods.set('unobtrusivedate', (input) => {
+  const date = methods.get('date');
+  if (date && !methods.isDefault('date')) {
+    return date(input);
+  }
+  return input.blank || !/Invalid|NaN/.test(new Date(input.value).toString());
+});
 messages.set('unobtrusivedate', 'Please enter a valid date.');
 
 function setValidationValues(

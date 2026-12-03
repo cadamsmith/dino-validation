@@ -74,7 +74,7 @@ Notes:
 - Rules from plain HTML attributes apply too, as in jQuery Validation: ASP.NET writes `type="email"`, `type="number"`, `type="date"` and `maxlength="…"`, which add `email`, `number`, `date` and `maxlength`.
 - `[Compare]` writes `data-val-equalto-other="*.Password"`. The `*.` is replaced with the field's model prefix, so `Address.ConfirmCity` is compared with `Address.City`.
 - A non-nullable `bool` gets `data-val-required`, but an unchecked checkbox means `false`, which is a value. Like Microsoft's script, the `required` adapter skips checkboxes. To require a checked box, add a custom adapter (see below).
-- `number` and `range` expect `.` as the decimal separator, as in jQuery Validation. For other cultures, replace the method with `dv.localize` or use `type="number"` inputs.
+- `number` and `range` expect `.` as the decimal separator, as in jQuery Validation. For other cultures, replace the method with `dv.localize` or use `type="number"` inputs. The same goes for dates: replacing `date` (`dv.localize({ date })`, or a `methods_*` localization file) also changes `data-val-date` fields, as the classic MVC 5 culture fix does with jQuery.
 
 ### [Remote]
 
@@ -178,7 +178,7 @@ If you create a form's validator yourself with `dv.validate(form, …)` before i
 
 - `remote` uses `fetch`, and its answer is cached until the field or its additional fields change.
 - `data-val-accept` (MIME types) has no adapter, as dino-validation has no `accept` method.
-- `data-val-date` maps to `unobtrusivedate` (jQuery Validation's lenient `date`), because dino-validation's own `date` only accepts ISO dates (`yyyy-mm-dd`), which is what `type="date"` inputs give.
+- `data-val-date` maps to `unobtrusivedate` (jQuery Validation's lenient `date`), because dino-validation's own `date` only accepts ISO dates (`yyyy-mm-dd`), which is what `type="date"` inputs give. Once `date` has been replaced, `unobtrusivedate` uses the replacement.
 - `parse` adds rules to forms that already have a validator.
 - Form reset also empties the message containers.
 - `$(form).data('unobtrusiveValidation').validate()` → `dv.validAsync(form)` (or `dv.valid(form)`, which doesn't wait for `[Remote]` answers).

@@ -731,3 +731,39 @@ test.describe('unobtrusive: [Remote]', () => {
     await expect(userName).not.toHaveClass(/input-validation-error/);
   });
 });
+
+test('data-val-date uses a culture override of date', async ({ page }) => {
+  await page.goto(PAGE);
+
+  const result = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<form id="dateForm"><input name="D" id="DateD" data-val="true" data-val-date="Bad date"></form>`,
+    );
+    dv.unobtrusive.parse('#dateForm');
+    const input = document.querySelector('#DateD') as HTMLInputElement;
+    const check = (value: string) => {
+      input.value = value;
+      return dv.valid(input);
+    };
+
+    const before = [check('12/31/2020'), check('31/12/2020')];
+    const wasDefault = dv.methods.isDefault('date');
+    dv.localize({
+      date: ({ blank, value }) => blank || /^\d{2}\/\d{2}\/\d{4}$/.test(value),
+    });
+    return {
+      before,
+      wasDefault,
+      isDefault: dv.methods.isDefault('date'),
+      after: [check('31/12/2020'), check('2020-12-31')],
+    };
+  });
+
+  expect(result).toEqual({
+    before: [true, false],
+    wasDefault: true,
+    isDefault: false,
+    after: [true, false],
+  });
+});
