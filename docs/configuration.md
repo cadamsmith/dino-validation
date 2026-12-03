@@ -459,10 +459,10 @@ dv.validate('#myForm', {
 
 ### ignore
 
-**Type:** `string`
+**Type:** `string | string[]`
 **Default:** `':hidden'`
 
-CSS selector for form elements to skip during validation. The value `':hidden'` is handled specially to ignore non-visible elements.
+CSS selector list for form elements to skip during validation. `:hidden` means "not visible", as in jQuery, and works in a list or a compound selector (`':hidden, .skip'`, `':hidden:not(.select2-hidden-accessible)'`). An array of selectors works too.
 
 **Example:**
 
@@ -474,15 +474,23 @@ dv.validate('#myForm', {
 });
 ```
 
-Validate all fields (including hidden):
+Ignore hidden fields and fields with a class:
 
 ```javascript
 dv.validate('#myForm', {
-  ignore: '',
+  ignore: ':hidden, .skip-validation',
 });
 ```
 
-**Note:** The default `':hidden'` value uses special logic to check element visibility. For other selectors, standard CSS selector matching is used.
+Validate all fields (including hidden), like jQuery's `ignore: []`:
+
+```javascript
+dv.validate('#myForm', {
+  ignore: [], // or ''
+});
+```
+
+**Note:** Other jQuery-only selectors (`:input`, `:checkbox`, `:visible`…) are not supported. A selector the browser can't parse ignores nothing and logs a warning, so a typo can't turn validation off.
 
 ## form submission
 

@@ -1,7 +1,8 @@
 import { Validator } from './validator';
 
 export interface ValidatorSettings {
-  ignore: string;
+  /** selector list (or array of them) of fields to skip; `:hidden` means not visible */
+  ignore: string | string[];
   errorClass: string;
   validClass: string;
   pendingClass: string;

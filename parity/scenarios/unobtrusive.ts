@@ -176,7 +176,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: 'ignore: [] validates hidden fields',
-    issue: 56,
     unobtrusive: true,
     body: `<form action="/submit" method="post">${requiredInput('Name')}
       <input type="hidden" name="Hid" data-val="true" data-val-required="Hid is required">${valmsg('Hid')}${go}</form>`,
@@ -189,7 +188,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: 'ignore with a compound :hidden selector',
-    issue: 56,
     unobtrusive: true,
     body: `<form action="/submit" method="post">${requiredInput('Name')}
       <input type="text" name="Skip" class="skipme" data-val="true" data-val-required="Skip is required">${valmsg('Skip')}${go}</form>`,

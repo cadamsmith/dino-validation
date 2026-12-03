@@ -5,6 +5,7 @@ import {
   getValueLength,
   hideElement,
   idOrName,
+  ignoreMatcher,
   isBlankElement,
   isCheckableElement,
   isVisible,
@@ -94,6 +95,12 @@ export class Validator {
 
   /** while > 0, cached failed requests are reused instead of retried */
   private reuseFailed = 0;
+
+  /** the ignore setting, and the test built from it */
+  private ignoreTest?: [
+    ValidatorSettings['ignore'],
+    (el: HTMLElement) => boolean,
+  ];
 
   /** callbacks waiting for pendingRequest to reach 0 */
   private settleWaiters: (() => void)[] = [];
@@ -971,14 +978,14 @@ export class Validator {
    * @return true if the element should be skipped, false otherwise
    */
   shouldIgnore(element: HTMLElement): boolean {
-    if (!this.settings.ignore) {
-      return false;
+    // built again only when the setting changes
+    if (!this.ignoreTest || this.ignoreTest[0] !== this.settings.ignore) {
+      this.ignoreTest = [
+        this.settings.ignore,
+        ignoreMatcher(this.settings.ignore),
+      ];
     }
-    if (this.settings.ignore === ':hidden') {
-      return !isVisible(element);
-    }
-
-    return element.matches(this.settings.ignore);
+    return this.ignoreTest[1](element);
   }
 
   getMessage(

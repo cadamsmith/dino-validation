@@ -266,3 +266,89 @@ export function hideElement(element: HTMLElement): void {
     element.style.display = 'none';
   }
 }
+
+/**
+ * Splits a selector list on its top-level commas, so `:not(a, b)` and
+ * `[title="a,b"]` stay whole.
+ * @param selector - selector list
+ * @return the selectors, trimmed, without empty ones
+ */
+function splitSelectorList(selector: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let quote = '';
+  let start = 0;
+
+  for (let i = 0; i < selector.length; i++) {
+    const c = selector[i]!;
+    if (quote) {
+      if (c === '\\') i++;
+      else if (c === quote) quote = '';
+    } else if (c === '\\') {
+      i++;
+    } else if (c === '"' || c === "'") {
+      quote = c;
+    } else if (c === '(' || c === '[') {
+      depth++;
+    } else if (c === ')' || c === ']') {
+      depth--;
+    } else if (c === ',' && depth === 0) {
+      parts.push(selector.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(selector.slice(start));
+
+  return parts.map((part) => part.trim()).filter(Boolean);
+}
+
+/**
+ * Builds the test for the `ignore` setting: a selector list, or an array of
+ * them, where jQuery's `:hidden` means "not visible", also inside a compound
+ * selector such as `:hidden:not(.select2-hidden-accessible)`.
+ * An empty string or array ignores nothing. A selector the browser rejects
+ * ignores nothing (with a warning), so it can't turn validation off.
+ * @param ignore - the `ignore` setting
+ * @return function returning true for elements to ignore
+ */
+export function ignoreMatcher(
+  ignore: string | string[] | null | undefined | false,
+): (element: HTMLElement) => boolean {
+  const selectors = (Array.isArray(ignore) ? ignore : [ignore || ''])
+    .flatMap((s) => splitSelectorList(String(s)))
+    .map((selector) => {
+      // :hidden alone, or as part of a compound selector: the rest of the
+      // selector must match too ("form :hidden" → "form *")
+      const hidden = /:hidden(?![\w-])/.test(selector);
+      const rest = selector
+        .replace(/(^|[\s>+~])?:hidden(?![\w-])/g, (_m, before) =>
+          before === undefined ? '' : `${before}*`,
+        )
+        .trim();
+      return { hidden, rest: rest === '*' ? '' : rest };
+    });
+
+  if (!selectors.length) {
+    return () => false;
+  }
+
+  const warned = new Set<string>();
+  return (element) =>
+    selectors.some(({ hidden, rest }) => {
+      if (hidden && isVisible(element)) {
+        return false;
+      }
+      if (!rest) {
+        return true;
+      }
+      try {
+        return element.matches(rest);
+      } catch {
+        if (!warned.has(rest)) {
+          warned.add(rest);
+          console.warn(`dv: ignore selector "${rest}" is not valid, skipped`);
+        }
+        return false;
+      }
+    });
+}
