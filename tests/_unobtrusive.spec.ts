@@ -203,6 +203,29 @@ test.describe('unobtrusive: validating', () => {
 });
 
 test.describe('unobtrusive: display', () => {
+  test('[Compare]: changing Password rechecks ConfirmPassword', async ({
+    page,
+  }) => {
+    await page.goto(PAGE);
+
+    const confirm = page.locator('#ConfirmPassword');
+    const container = page.locator('[data-valmsg-for="ConfirmPassword"]');
+
+    await page.fill('#Password', 'abc');
+    await confirm.fill('abc');
+    await confirm.blur();
+    await expect(container).toHaveClass('field-validation-valid');
+
+    await page.fill('#Password', 'abcd');
+    await page.locator('#Password').blur();
+    await expect(container).toHaveClass('field-validation-error');
+    await expect(confirm).toHaveClass(/input-validation-error/);
+
+    await confirm.fill('abcd');
+    await confirm.blur();
+    await expect(container).toHaveClass('field-validation-valid');
+  });
+
   test('shows field errors in data-valmsg-for containers', async ({ page }) => {
     await page.goto(PAGE);
     await page.click('button[type="submit"]');

@@ -126,6 +126,9 @@ export class Validator {
     (el: HTMLElement) => boolean,
   ];
 
+  /** fields whose equalto rule has run: rechecked when the other field blurs */
+  private equalToChecked = new Set<string>();
+
   /** callbacks waiting for pendingRequest to reach 0 */
   private settleWaiters: (() => void)[] = [];
 
@@ -223,6 +226,15 @@ export class Validator {
     Object.entries(this.settings.rules).forEach(([key, value]) => {
       this.rules[key] = normalizeRule(value);
     });
+
+    // like jQuery's equalTo: leaving the other field rechecks this one
+    const onfocusout = this.settings.onfocusout;
+    if (onfocusout) {
+      this.settings.onfocusout = (element, event) => {
+        onfocusout(element, event);
+        this.recheckEqualTo(element);
+      };
+    }
 
     this.eventManager = new FormEventManager(
       this.currentForm,
@@ -487,6 +499,10 @@ export class Validator {
         return false;
       }
 
+      if (method === 'equalto') {
+        this.equalToChecked.add(element.name);
+      }
+
       if (this.pending[element.name]?.method !== method) {
         const controller = new AbortController();
         const result = methodFunc({
@@ -531,6 +547,30 @@ export class Validator {
       this.successList.push(element);
     }
     return true;
+  }
+
+  /**
+   * Validates again the fields whose equalto rule points at the element
+   * (and has run before), e.g. ConfirmPassword when Password changes.
+   */
+  private recheckEqualTo(element: FormControlElement): void {
+    this.equalToChecked.forEach((name) => {
+      const field = findByName(this.currentForm, name)[0];
+      if (!field || field === element) {
+        return;
+      }
+      const param = getRules(field, this.rules)['equalto'];
+      let target: Element | null = null;
+      try {
+        target =
+          param instanceof Element ? param : document.querySelector(param);
+      } catch {
+        // not a selector: the equalto rule itself reports it
+      }
+      if (target === element) {
+        this.element(field);
+      }
+    });
   }
 
   /**
@@ -974,6 +1014,7 @@ export class Validator {
 
     this.invalid = {};
     this.submitted = {};
+    this.equalToChecked.clear();
     this.prepareForm();
     this.hideErrors();
 

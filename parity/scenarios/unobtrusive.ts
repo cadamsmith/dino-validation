@@ -206,7 +206,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: '[Compare]: changing Password rechecks ConfirmPassword',
-    issue: 57,
     unobtrusive: true,
     // jQuery marks the target with a helper class
     ignore: ['fields'],

@@ -466,3 +466,30 @@ test('a field validated on blur is revalidated on keyup (jQuery #1508)', async (
     'This field is required.',
   );
 });
+
+test('equalto: leaving the other field rechecks the field', async ({
+  page,
+}) => {
+  await page.goto('');
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<form id="eqForm"><input name="pw" id="eqPw"><input name="pw2" id="eqPw2">
+         <input name="other" id="eqOther"></form>`,
+    );
+    dv.validate('#eqForm', { rules: { pw2: { equalto: '#eqPw' } } });
+  });
+
+  // not checked yet: leaving pw doesn't validate pw2
+  await page.fill('#eqPw', 'a');
+  await page.locator('#eqPw').blur();
+  await expect(page.locator('#eqPw2')).not.toHaveAttribute('aria-invalid');
+
+  await page.fill('#eqPw2', 'a');
+  await page.locator('#eqPw2').blur();
+  await expect(page.locator('#eqPw2')).toHaveAttribute('aria-invalid', 'false');
+
+  await page.fill('#eqPw', 'ab');
+  await page.locator('#eqPw').blur();
+  await expect(page.locator('#eqPw2')).toHaveAttribute('aria-invalid', 'true');
+});
