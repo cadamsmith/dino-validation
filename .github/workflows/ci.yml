@@ -41,6 +41,12 @@ jobs:
   test:
     name: test (${{ matrix.name }})
     runs-on: ubuntu-latest
+    # browsers and their system packages come preinstalled: no apt-get,
+    # whose mirror sometimes takes 5-20 minutes. The version must match
+    # @playwright/test in package-lock.json: bump both together.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --user 1001
 
     strategy:
       fail-fast: false
@@ -48,23 +54,17 @@ jobs:
         include:
           - name: chromium
             project: chromium
-            browser: chromium
           - name: mobile-chrome
             project: mobile-chrome
-            browser: chromium
           - name: firefox
             project: firefox
-            browser: firefox
           - name: webkit
             project: webkit
-            browser: webkit
           - name: mobile-safari
             project: mobile-safari
-            browser: webkit
           # the .min.js builds shorten internal names and drop warnings
           - name: chromium, minified builds
             project: chromium
-            browser: chromium
             minified: true
 
     steps:
@@ -78,18 +78,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
-
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ hashFiles('package-lock.json') }}
-          restore-keys: |
-            playwright-${{ runner.os }}-${{ matrix.browser }}-
-
-      - name: Install Playwright browser
-        run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Build
         run: npm run build:ci
