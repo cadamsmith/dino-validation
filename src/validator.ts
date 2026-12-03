@@ -178,9 +178,13 @@ export class Validator {
     }
     this.errorContext = this.labelContainer || this.currentForm;
 
+    // every element errorContainer matches is shown and hidden; error labels
+    // only go in the first element errorLabelContainer matches
     const containers = [this.labelContainer];
     if (this.settings.errorContainer) {
-      containers.push(document.querySelector(this.settings.errorContainer));
+      containers.push(
+        ...document.querySelectorAll<HTMLElement>(this.settings.errorContainer),
+      );
     }
     this.containers = containers.filter(Boolean) as HTMLElement[];
 

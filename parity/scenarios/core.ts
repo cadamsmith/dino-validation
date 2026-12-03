@@ -117,7 +117,6 @@ export const core: Scenario[] = [
   },
   {
     name: 'errorContainer selector matching two elements',
-    issue: 71,
     body: `<div class="box" style="display:none">errors!</div><div class="box" style="display:none">errors!</div>
       <form id="f" action="/submit" method="post"><input name="a" id="a" required>${go}</form>`,
     ...validate(`{ errorContainer: '.box' }`),

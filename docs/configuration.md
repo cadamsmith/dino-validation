@@ -98,7 +98,7 @@ dv.validate('#myForm', {
 **Type:** `string | null`
 **Default:** `null`
 
-CSS selector for a container element where all error labels should be placed. Overrides default error placement.
+CSS selector for a container element where all error labels should be placed. Overrides default error placement. If the selector matches several elements, only the first is used (jQuery Validation adds a copy of each label to every match).
 
 **Example:**
 
@@ -115,7 +115,7 @@ dv.validate('#myForm', {
 **Type:** `string | null`
 **Default:** `null`
 
-CSS selector for a container element that should be shown when errors exist and hidden when the form is valid.
+CSS selector for the container elements that should be shown when errors exist and hidden when the form is valid. Every element the selector matches is shown and hidden, for example a banner at the top of the form and another at the bottom.
 
 **Example:**
 
