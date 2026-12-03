@@ -1,4 +1,5 @@
 import {
+  depend,
   elementValue,
   escapeCssMeta,
   findByName,
@@ -49,6 +50,29 @@ function asyncKey(values: string[], param: unknown): string {
   }
 }
 import { ValidatorDefaults } from './defaults';
+
+/**
+ * Methods that, like jQuery's, pass a blank field as "optional" (jQuery's
+ * "dependency-mismatch"). When one is a blank field's only rule, the field is
+ * neutral: neither an error nor a success.
+ */
+const OPTIONAL_METHODS = new Set([
+  'minlength',
+  'maxlength',
+  'rangelength',
+  'min',
+  'max',
+  'range',
+  'email',
+  'url',
+  'date',
+  'unobtrusivedate',
+  'number',
+  'digits',
+  'creditcard',
+  'extension',
+  'remote',
+]);
 
 export class Validator {
   currentForm: HTMLFormElement;
@@ -439,8 +463,13 @@ export class Validator {
       this.abortRequest(element);
     }
 
+    // a lone rule that doesn't apply (blank optional field, or required
+    // whose condition is false) leaves the field neutral: no success
+    const ruleCount = Object.keys(rules).length;
+    let neutral = false;
+
     for (const method in rules) {
-      const rule = { method, parameters: rules[method]! };
+      const rule = { method, parameters: rules[method] };
 
       const methodFunc = methodStore.get(method);
       if (!methodFunc) {
@@ -475,6 +504,11 @@ export class Validator {
             this.formatAndAdd(element, rule);
             return false;
           }
+          neutral =
+            ruleCount === 1 &&
+            (method === 'required'
+              ? !depend(rule.parameters, element)
+              : blank && OPTIONAL_METHODS.has(method));
           continue;
         }
 
@@ -493,7 +527,7 @@ export class Validator {
       return true;
     }
 
-    if (objectLength(rules)) {
+    if (!neutral && objectLength(rules)) {
       this.successList.push(element);
     }
     return true;

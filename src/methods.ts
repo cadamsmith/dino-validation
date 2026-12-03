@@ -5,6 +5,7 @@ import {
   ValidationMethodInput,
 } from './types';
 import { ObjectStore } from './objectStore';
+import { depend } from './helpers';
 
 /**
  * Public API for accessing and managing validation methods.
@@ -31,11 +32,13 @@ export const store = new ObjectStore<ValidationMethod>({
 });
 
 /**
- * Validates that the field has a value (is not blank).
- * @return true if field is not blank
+ * Validates that the field has a value (is not blank). The parameter can
+ * make it conditional: a boolean, a selector that must match in the form
+ * (e.g. '#other:checked'), or a function of the element.
+ * @return true if field is not blank, or the field isn't required now
  */
-function required({ blank }: ValidationMethodInput): boolean {
-  return !blank;
+function required({ blank, param, element }: ValidationMethodInput): boolean {
+  return !blank || !depend(param, element);
 }
 
 /**

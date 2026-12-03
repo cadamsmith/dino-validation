@@ -352,3 +352,29 @@ export function ignoreMatcher(
       }
     });
 }
+
+/**
+ * Whether a conditional parameter holds for the element, as jQuery's
+ * `depend`: a boolean, a selector (true if it matches in the element's
+ * form, e.g. '#other:checked') or a function of the element.
+ * @param param - the parameter
+ * @param element - the element being validated
+ * @return true if the rule applies
+ */
+export function depend(param: unknown, element: FormControlElement): boolean {
+  if (typeof param === 'boolean') {
+    return param;
+  }
+  if (typeof param === 'function') {
+    return !!param.call(element, element);
+  }
+  if (typeof param === 'string') {
+    try {
+      return !!element.form?.querySelector(param);
+    } catch {
+      // not a selector
+      return true;
+    }
+  }
+  return true;
+}

@@ -486,7 +486,10 @@ adapters.add('equalto', ['other'], (opts) => {
     `[name='${escapeCssMeta(fullOtherName)}']`,
   );
 
-  setValidationValues(opts, 'equalto', target);
+  // like jQuery: no other field in the form, no rule
+  if (target) {
+    setValidationValues(opts, 'equalto', target);
+  }
 });
 
 adapters.add('required', (opts) => {

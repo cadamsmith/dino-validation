@@ -424,6 +424,23 @@ dv.validate('#myForm', {
 });
 ```
 
+Conditional rules, as in jQuery Validation. A rule applies only when its condition holds: a selector that matches in the form, or a function of the element.
+
+```javascript
+dv.validate('#myForm', {
+  rules: {
+    // required only while #newsletter is checked
+    email: { required: '#newsletter:checked' },
+    // the same, with a function
+    phone: { required: (element) => element.form.contact.value === 'phone' },
+    // any rule: { param, depends }
+    company: { minlength: { param: 2, depends: '#isBusiness:checked' } },
+  },
+});
+```
+
+A function parameter is called with the element when the field is validated, so `minlength: (el) => …` works too. `required` is always checked first and `remote` last.
+
 ### messages
 
 **Type:** `Record<string, string | Record<string, string>>`

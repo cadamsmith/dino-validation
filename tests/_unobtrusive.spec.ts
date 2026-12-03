@@ -68,6 +68,36 @@ test.describe('unobtrusive: parsing ASP.NET markup', () => {
     expect(result).toEqual({ password: 'Password', city: 'Address_City' });
   });
 
+  test('equalto whose other field is not in the form is dropped', async ({
+    page,
+  }) => {
+    await page.goto(PAGE);
+
+    const result = await page.evaluate(() => {
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        `<form id="missingOther">
+           <input name="Name" data-val="true" data-val-required="Name is required.">
+           <input name="Confirm" id="MissingConfirm" data-val="true"
+             data-val-equalto="must match" data-val-equalto-other="*.Missing"></form>`,
+      );
+      dv.unobtrusive.parse('#missingOther');
+      const v = dv.validate('#missingOther')!;
+      const { __dummy__, ...rules } = dv.rules('#MissingConfirm');
+      return {
+        rules,
+        valid: v.form(),
+        messages: v.errorList.map((e) => e.message),
+      };
+    });
+
+    expect(result).toEqual({
+      rules: {},
+      valid: false,
+      messages: ['Name is required.'],
+    });
+  });
+
   test('leaves forms without data-val alone', async ({ page }) => {
     await page.goto(PAGE);
 

@@ -783,3 +783,30 @@ test('option: ignore, jQuery forms', async ({ page }) => {
     invalidSelector: ['visible', 'skip'],
   });
 });
+
+test('success is not called for a blank field whose only rule is optional', async ({
+  page,
+}) => {
+  await page.goto('');
+
+  const result = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<form id="neutralForm"><input name="a"><input name="b" value="x@y.z">
+         <input name="c"><input type="checkbox" id="neutralChk"></form>`,
+    );
+    const calls: string[] = [];
+    const v = dv.validate('#neutralForm', {
+      rules: {
+        a: { email: true },
+        b: { email: true },
+        c: { required: '#neutralChk:checked' },
+      },
+      success: (_labels, element) => calls.push(element.name),
+    })!;
+    v.form();
+    return { calls, labels: v.errors().length };
+  });
+
+  expect(result).toEqual({ calls: ['b'], labels: 1 });
+});

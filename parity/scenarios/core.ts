@@ -24,7 +24,6 @@ export const core: Scenario[] = [
   // ---------- known divergences ----------
   {
     name: 'conditional rule: required { depends: fn }',
-    issue: 60,
     body: `<form id="f" action="/submit" method="post"><input name="a" id="a"><input type="checkbox" id="chk">${go}</form>`,
     ...validate(
       `{ rules: { a: { required: { depends: () => document.querySelector('#chk').checked } } } }`,
@@ -33,7 +32,6 @@ export const core: Scenario[] = [
   },
   {
     name: 'conditional rule: required: function',
-    issue: 60,
     body: `<form id="f" action="/submit" method="post"><input name="a" id="a"><input type="checkbox" id="chk">${go}</form>`,
     ...validate(
       `{ rules: { a: { required: () => document.querySelector('#chk').checked } } }`,
@@ -42,14 +40,12 @@ export const core: Scenario[] = [
   },
   {
     name: 'conditional rule: required: "#chk:checked"',
-    issue: 60,
     body: `<form id="f" action="/submit" method="post"><input name="a" id="a"><input type="checkbox" id="chk">${go}</form>`,
     ...validate(`{ rules: { a: { required: '#chk:checked' } } }`),
     act: click('#go'),
   },
   {
     name: 'remote listed before minlength runs last',
-    issue: 60,
     body: `<form id="f" action="/submit" method="post"><input name="u" id="u">${go}</form>`,
     ...validate(`{ rules: { u: { remote: '/remote', minlength: 5 } } }`),
     act: async (page) => {
@@ -76,7 +72,6 @@ export const core: Scenario[] = [
   },
   {
     name: 'blank optional field with a single rule: success not called',
-    issue: 67,
     body: `<form id="f" action="/submit" method="post"><input name="a" id="a"><input name="b" id="b" required>${go}</form>`,
     jq: `window.__out = []; $('#f').validate({ rules: { a: { email: true } }, success(l, el) { __out.push($(el).attr('name')); } });`,
     dv: `window.__out = []; dv.validate('#f', { rules: { a: { email: true } }, success(l, el) { __out.push(el.name); } });`,

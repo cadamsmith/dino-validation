@@ -224,7 +224,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: '[Compare] target not in the form: rule dropped, other rules still run',
-    issue: 57,
     unobtrusive: true,
     body: `<form action="/submit" method="post">${requiredInput('Name')}
       <input type="text" name="Confirm" id="Confirm" data-val="true" data-val-equalto="must match" data-val-equalto-other="*.Missing">${valmsg('Confirm')}

@@ -1,4 +1,5 @@
 import { store as methodStore } from './methods';
+import { depend } from './helpers';
 import { FormControlElement, ValidationRuleset } from './types';
 
 /**
@@ -17,18 +18,28 @@ export function getRules(
     return {};
   }
 
-  let data = normalizeRules({
-    ...classRules(element),
-    ...attributeRules(element),
-    ...dataRules(element),
-    ...staticRules(element, settings),
-  });
+  let data = normalizeRules(
+    {
+      ...classRules(element),
+      ...attributeRules(element),
+      ...dataRules(element),
+      ...staticRules(element, settings),
+    },
+    element,
+  );
 
   // Make sure required is at front
-  if (data.required) {
+  if ('required' in data) {
     const param = data.required;
     delete data.required;
     data = { required: param, ...data };
+  }
+
+  // and remote at the end: a pending request stops the other rules
+  if ('remote' in data) {
+    const param = data.remote;
+    delete data.remote;
+    data.remote = param;
   }
 
   return data;
@@ -58,20 +69,43 @@ export function addClassRule(className: string): void {
 
 /**
  * Normalizes and processes validation rules for an element.
- * Removes false rules, evaluates function parameters, and converts string/number values.
+ * Removes false rules, applies conditional rules (`{ param, depends }`),
+ * evaluates function parameters, and converts string/number values.
  * @param rules - raw validation rules object
+ * @param element - the element the rules are for
  * @return normalized rules object
  */
-function normalizeRules(rules: ValidationRuleset): ValidationRuleset {
+function normalizeRules(
+  rules: ValidationRuleset,
+  element: FormControlElement,
+): ValidationRuleset {
   Object.entries(rules).forEach(([key, value]) => {
-    // Ignore rule when param is explicitly false, eg. required:false
-    if (value === false) {
+    // Ignore rule when param is explicitly false, eg. required:false,
+    // or missing, eg. an equalto whose other field isn't in the form
+    if (value === false || value === null || value === undefined) {
       delete rules[key];
       return;
     }
 
-    if (typeof value === 'object' && 'param' in value && value.param) {
-      rules[key] = value.param;
+    // { param, depends }: the rule applies only when depends holds
+    if (
+      typeof value === 'object' &&
+      !(value instanceof Element) &&
+      ('param' in value || 'depends' in value)
+    ) {
+      const keep = !('depends' in value) || depend(value.depends, element);
+      if (keep) {
+        rules[key] = value.param !== undefined ? value.param : true;
+      } else {
+        delete rules[key];
+      }
+    }
+  });
+
+  // a function parameter is called with the element, eg. required: () => …
+  Object.keys(rules).forEach((key) => {
+    if (typeof rules[key] === 'function') {
+      rules[key] = rules[key].call(element, element);
     }
   });
 
