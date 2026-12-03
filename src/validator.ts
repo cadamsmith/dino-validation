@@ -335,8 +335,9 @@ export class Validator {
     const rulesCache: Record<string, boolean> = {};
 
     const selector = 'input, select, textarea';
+    // :disabled also matches fields inside <fieldset disabled>
     const notSelector =
-      'input[type="submit"], [type="reset"], [type="image"], [disabled]';
+      'input[type="submit"], [type="reset"], [type="image"], :disabled';
 
     const elements = (
       Array.from(this.currentForm.querySelectorAll(selector)) as HTMLElement[]

@@ -201,7 +201,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: 'fields inside <fieldset disabled> are not validated',
-    issue: 58,
     unobtrusive: true,
     body: `<form action="/submit" method="post">${requiredInput('Name')}<fieldset disabled>${requiredInput('Later')}</fieldset>${go}</form>`,
     act: async (page) => {
