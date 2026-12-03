@@ -1,7 +1,7 @@
 # 🦖 dino-validation
 
 [![npm version](https://img.shields.io/npm/v/dino-validation.svg)](https://www.npmjs.com/package/dino-validation)
-[![bundle size](https://img.shields.io/bundlephobia/minzip/dino-validation)](https://bundlephobia.com/package/dino-validation)
+[![bundle size](https://deno.bundlejs.com/badge?q=dino-validation)](https://bundlejs.com/?q=dino-validation)
 
 [![CI](https://github.com/cadamsmith/dino-validation/actions/workflows/ci.yml/badge.svg)](https://github.com/cadamsmith/dino-validation/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
@@ -79,14 +79,18 @@ const validator = dv.validate('#myForm', {
 
 dino-validation is **significantly smaller** than the jQuery-based alternative:
 
-| Library                              | Bundle Size (minified + gzipped)                                                                                            | Dependencies    |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| **dino-validation**                  | ![](https://img.shields.io/bundlephobia/minzip/dino-validation)                                                             | None ✓          |
-| **jquery-validation**<br/>(+ jquery) | ![](https://img.shields.io/bundlephobia/minzip/jquery-validation)<br>![](https://img.shields.io/bundlephobia/minzip/jquery) | Requires jQuery |
+<!-- size-table:start -->
+
+| Library                                       | Size (minified + gzipped)      | Dependencies    |
+| --------------------------------------------- | ------------------------------ | --------------- |
+| **dino-validation** 0.4.0                     | **7.2 KB**                     | None ✓          |
+| **jquery-validation** 1.22.1 (+ jQuery 4.1.0) | 8.2 KB + 27.0 KB = **35.1 KB** | Requires jQuery |
+
+<!-- size-table:end -->
 
 🦖 **Zero dependencies, modern vanilla JavaScript**
 
-_Bundle sizes from [Bundlephobia](https://bundlephobia.com/) (latest published versions)_
+_Measured from each package's latest minified build on npm (`gzip -9`). Updated automatically by `npm run size:readme`._
 
 ## quick start
 
