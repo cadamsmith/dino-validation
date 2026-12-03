@@ -261,7 +261,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: 'two data-valmsg-for containers for one field',
-    issue: 64,
     unobtrusive: true,
     body: `<form action="/submit" method="post">${requiredInput('Name')}${valmsg('Name')}${go}</form>`,
     act: click('#go'),

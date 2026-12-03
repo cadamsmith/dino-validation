@@ -767,3 +767,40 @@ test('data-val-date uses a culture override of date', async ({ page }) => {
     after: [true, false],
   });
 });
+
+test('every data-valmsg-for container of a field is updated', async ({
+  page,
+}) => {
+  await page.goto(PAGE);
+
+  const result = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<form id="twoContainers">
+         <input name="T" id="TwoT" data-val="true" data-val-required="T is required">
+         <span id="c1" class="field-validation-valid" data-valmsg-for="T" data-valmsg-replace="true"></span>
+         <span id="c2" class="field-validation-valid" data-valmsg-for="T" data-valmsg-replace="true"></span>
+       </form>`,
+    );
+    dv.unobtrusive.parse('#twoContainers');
+    const state = () =>
+      ['#c1', '#c2'].map((id) => {
+        const c = document.querySelector(id)!;
+        return `${c.className}: ${c.textContent}`;
+      });
+
+    dv.valid('#twoContainers');
+    const invalid = state();
+    (document.querySelector('#TwoT') as HTMLInputElement).value = 'x';
+    dv.valid('#twoContainers');
+    return { invalid, valid: state() };
+  });
+
+  expect(result).toEqual({
+    invalid: [
+      'field-validation-error: T is required',
+      'field-validation-error: T is required',
+    ],
+    valid: ['field-validation-valid: ', 'field-validation-valid: '],
+  });
+});

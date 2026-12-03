@@ -124,8 +124,8 @@ interface FormInfo {
 
 const formInfos = new WeakMap<HTMLFormElement, FormInfo>();
 
-/** The message container each error element was placed in. */
-const errorContainers = new WeakMap<HTMLElement, HTMLElement>();
+/** The message containers (`data-valmsg-for`) of each error element. */
+const errorContainers = new WeakMap<HTMLElement, HTMLElement[]>();
 
 /**
  * Settings for the validators it creates (any dino-validation option except
@@ -198,20 +198,28 @@ function onError(
   input: FormControlElement,
   errorClasses: string[],
 ): void {
-  const container = form.querySelector<HTMLElement>(
+  // a field can have several containers (e.g. inline and in a tooltip)
+  const containers = findInForm(
+    form,
     `[data-valmsg-for='${escapeCssMeta(input.name)}']`,
   );
 
-  if (container) {
+  containers.forEach((container) => {
     container.classList.remove('field-validation-valid');
     container.classList.add('field-validation-error');
-    errorContainers.set(error, container);
+  });
+  if (containers.length) {
+    errorContainers.set(error, containers);
   }
 
-  if (container && shouldReplace(container)) {
-    container.innerHTML = '';
+  // like jQuery, the first container's data-valmsg-replace decides; the
+  // others get a copy of the error
+  if (containers[0] && shouldReplace(containers[0])) {
     error.classList.remove(...errorClasses);
-    container.appendChild(error);
+    containers.forEach((container, i) => {
+      container.innerHTML = '';
+      container.appendChild(i === 0 ? error : error.cloneNode(true));
+    });
   } else {
     // left out of the DOM: the container keeps its own content
     error.style.display = 'none';
@@ -248,17 +256,15 @@ function onErrors(validator: Validator): void {
 
 function onSuccess(labels: HTMLElement[]): void {
   for (const label of labels) {
-    const container = errorContainers.get(label);
-    if (!container) {
-      continue;
-    }
-
-    container.classList.add('field-validation-valid');
-    container.classList.remove('field-validation-error');
+    const containers = errorContainers.get(label) ?? [];
     errorContainers.delete(label);
 
-    if (shouldReplace(container)) {
-      container.innerHTML = '';
+    for (const container of containers) {
+      container.classList.add('field-validation-valid');
+      container.classList.remove('field-validation-error');
+      if (shouldReplace(container)) {
+        container.innerHTML = '';
+      }
     }
   }
 }
