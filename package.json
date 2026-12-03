@@ -77,6 +77,7 @@
     "test": "npm run type-check-tests && npx playwright test",
     "test:firefox": "npm run type-check-tests && npx playwright test --project=firefox",
     "test:chrome": "npm run type-check-tests && npx playwright test --project=chrome",
+    "test:min": "npm run type-check-tests && cross-env DV_MIN=1 npx playwright test",
     "test:webkit": "npm run type-check-tests && npx playwright test --project=webkit",
     "format": "prettier --write .",
     "check-format": "prettier --check .",

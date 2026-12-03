@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { FormControlElement } from '../src/types';
 
 test('elements() order', async ({ page }) => {
@@ -605,6 +605,7 @@ test('data-error-placement places error in target', async ({ page }) => {
 });
 
 test('data-error-placement warns when target not found', async ({ page }) => {
+  test.skip(!!process.env['DV_MIN'], 'minified builds drop console warnings');
   await page.goto('');
 
   const result = await page.evaluate(() => {

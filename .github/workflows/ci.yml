@@ -58,6 +58,11 @@ jobs:
       - name: Run tests
         run: npm run type-check-tests && npx playwright test ${{ matrix.projects }}
 
+      # the .min.js builds shorten internal names and drop warnings: test them too
+      - name: Run tests against minified builds
+        if: matrix.browser == 'chromium'
+        run: DV_MIN=1 npx playwright test --project=chromium
+
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@v7

@@ -34,6 +34,66 @@ function getLocalizationFiles(locale: string) {
   }
 }
 
+/**
+ * Internal members (TypeScript `private`, or only used inside the core
+ * bundle). The minified core shortens these property names; public API
+ * names must never be listed. If you add one here, run `npm run test:min`.
+ */
+const internalProperties = [
+  // Validator
+  'abortRequest',
+  'addedNoValidate',
+  'asyncResults',
+  'endRequest',
+  'eventManager',
+  'finishRequest',
+  'formSubmitted',
+  'heldSubmitter',
+  'holdSubmit',
+  'notifySettled',
+  'pending',
+  'resumeSubmit',
+  'retryFailedRequests',
+  'reuseFailed',
+  'settleWaiters',
+  'startRequest',
+  'withCachedResults',
+  // FormEventManager
+  'attachEventHandlers',
+  'boundEventHandlers',
+  'createDelegate',
+  'detachEventHandlers',
+  'focusInvalidCallback',
+  'handleSubmitForm',
+  'holdSubmitCallback',
+  'isCustomEvent',
+  'isElementInForm',
+  'onFocusIn',
+  'onFocusOut',
+  'onKeyUp',
+  'onSubmit',
+  'shouldIgnoreElement',
+  'submitButton',
+  'triggerInvalidForm',
+  'validateCallback',
+  // ObjectStore
+  '_store',
+];
+
+/** Minifier for the .min.js builds: also drops console warnings. */
+function minify(mangleInternals = false) {
+  return terser({
+    compress: { pure_funcs: ['console.warn'] },
+    mangle: mangleInternals
+      ? {
+          properties: {
+            regex: new RegExp(`^(${internalProperties.join('|')})$`),
+          },
+        }
+      : true,
+  });
+}
+
 function coreBuilds(): RollupOptions[] {
   return [
     // DV Core: UMD
@@ -72,7 +132,7 @@ function coreBuilds(): RollupOptions[] {
           tsconfig: './tsconfig.build.json',
           compilerOptions: { outDir: 'dist', declaration: false },
         }),
-        terser(),
+        minify(true),
       ],
     },
     // DV Core: ESM
@@ -140,7 +200,7 @@ function unobtrusiveBuilds(): RollupOptions[] {
         tsconfig: './tsconfig.build.json',
         compilerOptions: { outDir: 'dist', declaration: false },
       }),
-      ...(minified ? [terser()] : []),
+      ...(minified ? [minify()] : []),
     ],
   });
 

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { FormControlElement } from '../src/types';
 
 test('numberOfInvalids(): count invalid fields with empty message', async ({

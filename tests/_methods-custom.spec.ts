@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { FormControlElement } from '../src/types';
 
 test('addMethod', async ({ page }) => {
