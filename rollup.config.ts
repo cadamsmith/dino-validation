@@ -105,10 +105,20 @@ function coreBuilds(): RollupOptions[] {
 function unobtrusiveBuilds(): RollupOptions[] {
   const core = resolve('./src/index.ts');
   const external = (id: string) => id === core;
-  const unobtrusiveBanner = banner.replace(
-    ' * Copyright (c) Jörn Zaefferer (jQuery Validation)\n',
-    ' * Copyright (c) Jörn Zaefferer (jQuery Validation)\n * Copyright (c) .NET Foundation (jQuery Validation Unobtrusive)\n',
-  );
+  const unobtrusiveBanner = `/*!
+ * dino-validation v${pkg.version}: unobtrusive validation
+ * ${pkg.homepage}
+ *
+ * Copyright (c) ${new Date().getFullYear()} Adam Smith (dino-validation)
+ * Released under the MIT License
+ * ${pkg.homepage}/blob/main/LICENSE
+ *
+ * Ported from jquery-validation-unobtrusive
+ * Copyright (c) .NET Foundation
+ * Licensed under the Apache License, Version 2.0
+ * https://www.apache.org/licenses/LICENSE-2.0
+ */
+`;
 
   const umd = (minified: boolean): RollupOptions => ({
     input: './src/unobtrusive.ts',

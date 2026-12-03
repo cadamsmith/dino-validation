@@ -1,8 +1,8 @@
 /**
  * @fileoverview Unobtrusive validation for dino-validation.
  *
- * Reads the `data-val-*` attributes that ASP.NET (MVC, Razor Pages, Blazor
- * static forms) writes for DataAnnotations, and turns them into dino-validation
+ * Reads the `data-val-*` attributes that ASP.NET (Core MVC, Razor Pages,
+ * MVC 5) writes for DataAnnotations, and turns them into dino-validation
  * rules and messages. It follows Microsoft's jquery.validate.unobtrusive.js:
  * the same adapters, display conventions (`data-valmsg-for`,
  * `data-valmsg-summary`, `field-validation-*`, `validation-summary-*`,
@@ -50,7 +50,15 @@ export interface Adapter {
   adapt: (options: AdapterOptions) => void;
 }
 
-export interface UnobtrusiveOptions {
+/** Settings for the validators it creates, as with `$.validator.setDefaults`. */
+type ValidatorDefaults = Partial<
+  Omit<
+    ValidatorSettings,
+    'rules' | 'messages' | 'errorPlacement' | 'invalidHandler' | 'success'
+  >
+>;
+
+export interface UnobtrusiveOptions extends ValidatorDefaults {
   /** class for invalid fields and new error elements (default `input-validation-error`) */
   errorClass?: string;
   /** tag of new error elements (default `span`) */
@@ -116,7 +124,11 @@ const formInfos = new WeakMap<HTMLFormElement, FormInfo>();
 /** The message container each error element was placed in. */
 const errorContainers = new WeakMap<HTMLElement, HTMLElement>();
 
-/** Global options and hooks; set before the DOM is ready to affect the first parse. */
+/**
+ * Settings for the validators it creates (any dino-validation option except
+ * rules and messages) and hooks. Set them before the DOM is ready to affect
+ * the first parse; the hooks can be set at any time.
+ */
 export const options: UnobtrusiveOptions = {};
 
 /** Rule that never fails: keeps fields with `data-val="true"` but no adapters in the form's elements. */
@@ -265,7 +277,15 @@ function formInfo(form: HTMLFormElement): FormInfo {
 }
 
 function validatorOptions(form: HTMLFormElement): Partial<ValidatorSettings> {
+  const {
+    errorPlacement: _placement,
+    invalidHandler: _invalid,
+    success: _success,
+    ...defaults
+  } = options;
+
   return {
+    ...defaults,
     errorClass: options.errorClass || 'input-validation-error',
     errorElement: options.errorElement || 'span',
     errorPlacement(this: Validator, error, element) {

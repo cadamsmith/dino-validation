@@ -66,3 +66,10 @@ The following jquery-validation settings were not included:
 ## jquery.validate.unobtrusive (ASP.NET)
 
 If you use Microsoft's `jquery.validate.unobtrusive.js`, swap it for `dv.unobtrusive.js`. See [Unobtrusive validation for ASP.NET](unobtrusive.md).
+
+| jquery.validate.unobtrusive                 | dino-validation                                  |
+| ------------------------------------------- | ------------------------------------------------ |
+| `$.validator.unobtrusive.parse(selector)`   | `dv.unobtrusive.parse(selector)`                 |
+| `$.validator.unobtrusive.adapters.add(...)` | `dv.unobtrusive.adapters.add(...)`               |
+| `$.validator.setDefaults({ ... })`          | `Object.assign(dv.unobtrusive.options, { ... })` |
+| `$.validator.unobtrusive.options = { ... }` | `Object.assign(dv.unobtrusive.options, { ... })` |

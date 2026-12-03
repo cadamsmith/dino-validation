@@ -492,3 +492,95 @@ test('ESM build shares the core module', async ({ page }) => {
     errorClass: 'input-validation-error',
   });
 });
+
+test('options accepts validator settings, like $.validator.setDefaults', async ({
+  page,
+}) => {
+  await page.goto(PAGE);
+
+  const result = await page.evaluate(() => {
+    Object.assign(dv.unobtrusive.options, {
+      ignore: '',
+      validClass: 'is-valid',
+      escapeHtml: true,
+    });
+
+    const form = document.createElement('form');
+    form.innerHTML = `
+      <input type="hidden" name="Tags" data-val="true" data-val-required="<b>Pick</b> a tag." />
+      <span data-valmsg-for="Tags" data-valmsg-replace="true"></span>
+      <input name="Title" value="ok" data-val="true" data-val-required="Title?" />
+      <div data-valmsg-summary="true"><ul></ul></div>`;
+    document.body.appendChild(form);
+    dv.unobtrusive.parse(form);
+
+    const v = dv.validate(form)!;
+    const valid = v.form();
+    return {
+      valid,
+      errors: v.errorList.map((e) => e.element.name),
+      message: form.querySelector('[data-valmsg-for="Tags"]')!.innerHTML,
+      summary: form.querySelector('li')!.innerHTML,
+      titleClass: form.querySelector('[name="Title"]')!.className,
+      errorClass: v.settings.errorClass,
+    };
+  });
+
+  expect(result).toEqual({
+    valid: false,
+    errors: ['Tags'],
+    message:
+      '<span id="Tags-error" class="">&lt;b&gt;Pick&lt;/b&gt; a tag.</span>',
+    summary: '&lt;b&gt;Pick&lt;/b&gt; a tag.',
+    titleClass: 'is-valid',
+    errorClass: 'input-validation-error',
+  });
+});
+
+test.describe('unobtrusive: after a server post-back', () => {
+  const POSTBACK = '/tests/lib/unobtrusive-postback.html';
+
+  test('fixing a field clears the server-rendered error', async ({ page }) => {
+    await page.goto(POSTBACK);
+
+    const name = page.locator('#Name');
+    const container = page.locator('[data-valmsg-for="Name"]');
+    await expect(container).toHaveText('The Name field is required.');
+    await expect(name).toHaveClass(/input-validation-error/);
+
+    await name.fill('Ada');
+    await name.blur();
+
+    await expect(container).toHaveClass('field-validation-valid');
+    await expect(container).toBeEmpty();
+    await expect(name).not.toHaveClass(/input-validation-error/);
+  });
+
+  test('submitting again replaces the server-rendered errors', async ({
+    page,
+  }) => {
+    await page.goto(POSTBACK);
+
+    await page.fill('#Age', '30');
+    // blur first: fixing Age removes its message, which moves the button
+    await page.locator('#Age').blur();
+    await page.click('button[type="submit"]');
+
+    // Email is still "bad": one message, from the client
+    const email = page.locator('[data-valmsg-for="Email"]');
+    await expect(email).toHaveText(
+      'The Email field is not a valid e-mail address.',
+    );
+    await expect(email.locator('span')).toHaveCount(1);
+
+    // Age was fixed
+    await expect(page.locator('[data-valmsg-for="Age"]')).toBeEmpty();
+    await expect(page.locator('#Age')).not.toHaveClass(
+      /input-validation-error/,
+    );
+
+    await expect(page.locator('[data-valmsg-summary] li')).not.toContainText([
+      'The field Age must be between 18 and 120.',
+    ]);
+  });
+});

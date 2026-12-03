@@ -9,3 +9,4 @@ docs/.docusaurus
 tests/lib/unobtrusive.html
 tests/aspnet-fixture/bin
 tests/aspnet-fixture/obj
+tests/lib/unobtrusive-postback.html

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dino Validation: Unobtrusive Post-back Test Suite</title>
+    <script src="../../dist/dv.js"></script>
+    <script src="../../dist/dv.unobtrusive.js"></script>
+  </head>
+  <body>
+    <!--
+      The tests/aspnet-fixture page after a failed POST, exactly as served
+      (so this file is excluded from Prettier): the server has already
+      rendered the errors. Regenerate with:
+        curl -X POST -d "Name=&Email=bad&Age=7" http://localhost:5000/
+    -->
+<form id="aspnetForm" method="post">
+  <div class="validation-summary-errors" data-valmsg-summary="true"><ul><li>The Name field is required.</li>
+<li>The Email field is not a valid e-mail address.</li>
+<li>The Password field is required.</li>
+<li>The field Age must be between 18 and 120.</li>
+<li>The Color field is required.</li>
+<li>The City field is required.</li>
+<li>The Confirm city field is required.</li>
+</ul></div>
+  
+  <div><label for="Name">Name</label><input type="text" class="input-validation-error" data-val="true" data-val-length="The field Name must be a string with a minimum length of 3 and a maximum length of 20." data-val-length-max="20" data-val-length-min="3" data-val-required="The Name field is required." id="Name" maxlength="20" name="Name" value="" /><span class="field-validation-error" data-valmsg-for="Name" data-valmsg-replace="true">The Name field is required.</span></div>
+  <div><input type="email" class="input-validation-error" data-val="true" data-val-email="The Email field is not a valid e-mail address." data-val-required="The Email field is required." id="Email" name="Email" value="bad" /><span class="field-validation-error" data-valmsg-for="Email" data-valmsg-replace="true">The Email field is not a valid e-mail address.</span></div>
+  <div><input type="password" class="input-validation-error" data-val="true" data-val-required="The Password field is required." id="Password" name="Password" /><span class="field-validation-error" data-valmsg-for="Password" data-valmsg-replace="true">The Password field is required.</span></div>
+  <div><input type="password" data-val="true" data-val-equalto="&#x27;ConfirmPassword&#x27; and &#x27;Password&#x27; do not match." data-val-equalto-other="*.Password" id="ConfirmPassword" name="ConfirmPassword" /><span class="field-validation-valid" data-valmsg-for="ConfirmPassword" data-valmsg-replace="true"></span></div>
+  <div><input type="number" class="input-validation-error" data-val="true" data-val-range="The field Age must be between 18 and 120." data-val-range-max="120" data-val-range-min="18" data-val-required="The Age field is required." id="Age" name="Age" value="7" /><input name="__Invariant" type="hidden" value="Age" /><span class="field-validation-error" data-valmsg-for="Age" data-valmsg-replace="true">The field Age must be between 18 and 120.</span></div>
+  <div><input type="number" id="Count" name="Count" value="" /><input name="__Invariant" type="hidden" value="Count" /><span class="field-validation-valid" data-valmsg-for="Count" data-valmsg-replace="true"></span></div>
+  <div><input type="text" data-val="true" data-val-number="The field Price must be a number." data-val-required="The Price field is required." id="Price" name="Price" value="0.00" /><span class="field-validation-valid" data-valmsg-for="Price" data-valmsg-replace="true"></span></div>
+  <div><input type="text" data-val="true" data-val-regex="Three capital letters." data-val-regex-pattern="^[A-Z]{3}$" id="Code" name="Code" value="" /><span class="field-validation-valid" data-valmsg-for="Code" data-valmsg-replace="true"></span></div>
+  <div><input type="url" data-val="true" data-val-url="The Website field is not a valid fully-qualified http, https, or ftp URL." id="Website" name="Website" value="" /><span class="field-validation-valid" data-valmsg-for="Website" data-valmsg-replace="true"></span></div>
+  <div><input type="text" data-val="true" data-val-creditcard="The Card field is not a valid credit card number." id="Card" name="Card" value="" /><span class="field-validation-valid" data-valmsg-for="Card" data-valmsg-replace="true"></span></div>
+  <div><input type="tel" data-val="true" data-val-phone="The Phone field is not a valid phone number." id="Phone" name="Phone" value="" /><span class="field-validation-valid" data-valmsg-for="Phone" data-valmsg-replace="true"></span></div>
+  <div><input type="text" data-val="true" data-val-minlength="The field Nick must be a string or array type with a minimum length of &#x27;2&#x27;." data-val-minlength-min="2" id="Nick" name="Nick" value="" /><span class="field-validation-valid" data-valmsg-for="Nick" data-valmsg-replace="true"></span></div>
+  <div><input type="text" data-val="true" data-val-maxlength="The field Short must be a string or array type with a maximum length of &#x27;5&#x27;." data-val-maxlength-max="5" id="Short" maxlength="5" name="Short" value="" /><span class="field-validation-valid" data-valmsg-for="Short" data-valmsg-replace="true"></span></div>
+  <div><input type="text" data-val="true" data-val-fileextensions="The Avatar field only accepts files with the following extensions: .png, .jpg" data-val-fileextensions-extensions=".png,.jpg" id="Avatar" name="Avatar" value="" /><span class="field-validation-valid" data-valmsg-for="Avatar" data-valmsg-replace="true"></span></div>
+  <div><input type="checkbox" data-val="true" data-val-required="The AcceptTerms field is required." id="AcceptTerms" name="AcceptTerms" value="true" /><span class="field-validation-valid" data-valmsg-for="AcceptTerms" data-valmsg-replace="true"></span></div>
+  <div><select class="input-validation-error" data-val="true" data-val-required="The Color field is required." id="Color" name="Color"><option value="">--</option><option>Red</option></select><span class="field-validation-error" data-valmsg-for="Color" data-valmsg-replace="true">The Color field is required.</span></div>
+  <div><input type="date" data-val="true" data-val-required="The Birthday field is required." id="Birthday" name="Birthday" value="0001-01-01" /><input name="__Invariant" type="hidden" value="Birthday" /><span class="field-validation-valid" data-valmsg-for="Birthday" data-valmsg-replace="true"></span></div>
+  <div><input type="text" data-val="true" data-val-remote="&#x27;UserName&#x27; is invalid." data-val-remote-additionalfields="*.UserName,*.Email" data-val-remote-url="/?action=CheckUser&amp;controller=Users" id="UserName" name="UserName" value="" /><span class="field-validation-valid" data-valmsg-for="UserName" data-valmsg-replace="true"></span></div>
+  <div><textarea data-val="true" data-val-required="The City field is required." id="Address_City" name="Address.City">
+</textarea><span class="field-validation-valid" data-valmsg-for="Address.City" data-valmsg-replace="true"></span></div>
+  <div><input type="text" data-val="true" data-val-equalto="&#x27;Confirm city&#x27; and &#x27;City&#x27; do not match." data-val-equalto-other="*.City" data-val-required="The Confirm city field is required." id="Address_ConfirmCity" name="Address.ConfirmCity" value="" /><span class="field-validation-valid" data-valmsg-for="Address.ConfirmCity" data-valmsg-replace="true"></span></div>
+  <button type="submit">Save</button>
+<input name="__RequestVerificationToken" type="hidden" value="CfDJ8CjAH4j04PRHuWW1dvfPb2tgLOs39v623rGsYto5vds5_4b2PASFV1qw8mxP4edLshfTXqbV6e3S6Og5CdVcRYB7QalJVI9Tic7FmS1JC7hcHbSuDd5w4JqhaRHqK7ETfE1yFDBMCfrLU1Uf0dVYzDA" /><input name="AcceptTerms" type="hidden" value="false" /></form>
+  </body>
+</html>

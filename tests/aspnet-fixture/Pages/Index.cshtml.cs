@@ -8,6 +8,7 @@ public class Address
     [Required, Display(Name = "Confirm city")] [Compare(nameof(City))] public string? ConfirmCity { get; set; }
 }
 
+[IgnoreAntiforgeryToken]
 public class IndexModel : PageModel
 {
     [BindProperty] [Required] [StringLength(20, MinimumLength = 3)] public string? Name { get; set; }
@@ -30,4 +31,5 @@ public class IndexModel : PageModel
     [BindProperty] [Remote("CheckUser", "Users", AdditionalFields = nameof(Email))] public string? UserName { get; set; }
     [BindProperty] public Address Address { get; set; } = new();
     public void OnGet() {}
+    public IActionResult OnPost() => Page();
 }

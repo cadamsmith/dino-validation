@@ -89,7 +89,7 @@ The same markup and classes as `jquery.validate.unobtrusive.js`:
 - With `data-valmsg-replace="false"`, the container keeps its own content (such as `*`) and only its class changes.
 - A field without a `data-valmsg-for` container shows no message of its own; it still gets the class and appears in the summary.
 - Resetting the form (`<button type="reset">` or `form.reset()`) resets the validator, the summary and the containers.
-- Messages are inserted as HTML, as in jQuery Validation. ASP.NET HTML-encodes attribute values, so only put user input in a message if you encode it for HTML yourself.
+- Messages are inserted as HTML, as in jQuery Validation. The browser decodes ASP.NET's attribute encoding before the message is used, so if a message can contain user input, set `escapeHtml: true` in `dv.unobtrusive.options`.
 
 ## api
 
@@ -151,19 +151,23 @@ Porting an existing adapter usually means changing `$.validator.unobtrusive.adap
 
 ### dv.unobtrusive.options
 
-Defaults and hooks for the validators it creates, like `$.validator.unobtrusive.options`. Set them before the DOM is ready (the hooks can be set at any time):
+Settings and hooks for the validators it creates. It takes the place of both `$.validator.unobtrusive.options` and `$.validator.setDefaults`: any [configuration](configuration.md) option except `rules` and `messages` can be set here. Set them before the DOM is ready (hooks can be set at any time):
 
 ```javascript
+// Bootstrap 5 styling, and validate hidden inputs behind select2/TinyMCE
 Object.assign(dv.unobtrusive.options, {
   errorClass: 'is-invalid', // default 'input-validation-error'
-  errorElement: 'div', // default 'span'
+  validClass: 'is-valid', // default 'valid'
+  ignore: '', // default ':hidden'
   invalidHandler(event) {
     // this is the form; event.detail is the error list
   },
 });
 ```
 
-`errorPlacement(error, element)` and `success(labels, element)` hooks are also called, after the built-in handling.
+The `errorPlacement(error, element)`, `invalidHandler(event)` and `success(labels, element)` hooks are called after the built-in handling, with `this` as the form. Other function options (such as `highlight`) behave as in `dv.validate`.
+
+If you create a form's validator yourself with `dv.validate(form, …)` before it is parsed, that validator is kept and the unobtrusive display (containers and summary) is not set up for it. Use `dv.unobtrusive.options` instead.
 
 ## differences from jquery.validate.unobtrusive
 
