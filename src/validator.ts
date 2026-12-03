@@ -162,7 +162,6 @@ export class Validator {
       'highlight',
       'unhighlight',
       'errorPlacement',
-      'invalidHandler',
       'submitHandler',
     ].forEach((key) => {
       const setting = this.settings[key as keyof ValidatorSettings];
@@ -170,6 +169,13 @@ export class Validator {
         (this.settings as any)[key] = setting.bind(this);
       }
     });
+
+    // like jQuery: invalidHandler(event, validator)
+    const invalidHandler = this.settings.invalidHandler;
+    if (invalidHandler) {
+      this.settings.invalidHandler = (event) =>
+        invalidHandler.call(this, event, this);
+    }
 
     // give each validator its own messages map, so setRules() never writes
     // into the shared defaults or the caller's options object

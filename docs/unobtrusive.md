@@ -117,7 +117,7 @@ Parses one element. Parsing an element again replaces its rules. With `skipAttac
 
 ### dv.unobtrusive.adapters
 
-The list of adapters, with the same helpers as Microsoft's script. Each returns `adapters`, so calls can be chained. Register adapters before the DOM is ready, or call `parse` again afterwards.
+The list of adapters, with the same helpers as Microsoft's script. Each returns `adapters`, so calls can be chained. Register adapters before the first parse, or call `parse` again afterwards. As with jQuery's `$(fn)`, the first parse runs in a later task once the DOM is ready, so code that runs right after the script (an inline script, a later `defer` script, or the body of a module that does `import 'dino-validation/unobtrusive'`) is in time.
 
 ```javascript
 // data-val-mustbetrue="…": the rule has no parameters
@@ -155,7 +155,7 @@ Porting an existing adapter usually means changing `$.validator.unobtrusive.adap
 
 ### dv.unobtrusive.options
 
-Settings and hooks for the validators it creates. It takes the place of both `$.validator.unobtrusive.options` and `$.validator.setDefaults`: any [configuration](configuration.md) option except `rules` and `messages` can be set here. Set them before the DOM is ready (hooks can be set at any time):
+Settings and hooks for the validators it creates. It takes the place of both `$.validator.unobtrusive.options` and `$.validator.setDefaults`: any [configuration](configuration.md) option except `rules` and `messages` can be set here. Set them before the first parse (see [adapters](#dvunobtrusiveadapters); hooks can be set at any time):
 
 ```javascript
 // Bootstrap 5 styling, and validate hidden inputs behind select2/TinyMCE
@@ -163,13 +163,14 @@ Object.assign(dv.unobtrusive.options, {
   errorClass: 'is-invalid', // default 'input-validation-error'
   validClass: 'is-valid', // default 'valid'
   ignore: '', // default ':hidden'
-  invalidHandler(event) {
+  invalidHandler(event, validator) {
     // this is the form; event.detail is the error list
+    console.log(validator.numberOfInvalids());
   },
 });
 ```
 
-The `errorPlacement(error, element)`, `invalidHandler(event)` and `success(labels, element)` hooks are called after the built-in handling, with `this` as the form. Other function options (such as `highlight`) behave as in `dv.validate`.
+The `errorPlacement(error, element)`, `invalidHandler(event, validator)` and `success(labels, element)` hooks are called after the built-in handling, with `this` as the form. Other function options (such as `highlight`) behave as in `dv.validate`.
 
 If you create a form's validator yourself with `dv.validate(form, …)` before it is parsed, that validator is kept and the unobtrusive display (containers and summary) is not set up for it. Use `dv.unobtrusive.options` instead.
 

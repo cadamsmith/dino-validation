@@ -111,7 +111,9 @@ export class FormEventManager {
       this.form.addEventListener('submit', this.boundEventHandlers.onSubmit);
     }
 
-    const invalidHandler = this.settings.invalidHandler;
+    // the validator wraps it to pass itself as the second argument
+    const invalidHandler = this.settings.invalidHandler as
+      ((event: CustomEvent) => void) | null;
     if (invalidHandler) {
       this.boundEventHandlers.onInvalidForm = (e) => {
         if (this.isCustomEvent(e)) {

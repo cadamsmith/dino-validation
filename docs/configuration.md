@@ -562,18 +562,18 @@ dv.validate('#myForm', {
 
 ### invalidHandler
 
-**Type:** `null | ((event: CustomEvent<ValidationError[]>) => void)`
+**Type:** `null | ((event: CustomEvent<ValidationError[]>, validator: Validator) => void)`
 **Default:** `null`
 
-Custom handler called when form validation fails. Receives a CustomEvent with error details in the `detail` property.
+Custom handler called when form validation fails. Receives a CustomEvent with error details in the `detail` property, and the validator (as in jQuery Validation).
 
 **Example:**
 
 ```javascript
 dv.validate('#myForm', {
-  invalidHandler: (event) => {
+  invalidHandler: (event, validator) => {
     const errors = event.detail;
-    console.log(`Form has ${errors.length} validation errors`);
+    console.log(`Form has ${validator.numberOfInvalids()} validation errors`);
 
     // Show error summary
     const summary = errors.map((e) => e.message).join(', ');

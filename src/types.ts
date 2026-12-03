@@ -49,7 +49,13 @@ export interface ValidatorSettings {
     | ((labels: HTMLElement[], element: FormControlElement) => void);
   onsubmit: boolean;
   debug: boolean;
-  invalidHandler: null | ((event: CustomEvent<ValidationError[]>) => void);
+  invalidHandler:
+    | null
+    | ((
+        this: Validator,
+        event: CustomEvent<ValidationError[]>,
+        validator: Validator,
+      ) => void);
   submitHandler:
     null | ((form: HTMLFormElement, event: SubmitEvent) => boolean | undefined);
 }

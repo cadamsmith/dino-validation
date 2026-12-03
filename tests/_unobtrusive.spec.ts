@@ -379,6 +379,48 @@ test.describe('unobtrusive: display', () => {
 });
 
 test.describe('unobtrusive: API', () => {
+  test('parses in a later task, so code right after the script can add adapters', async ({
+    page,
+  }) => {
+    // the page is already loaded when the scripts are added: the old code
+    // parsed synchronously, before the adapter below was registered
+    await page.route('**/blank.html', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: '<!doctype html><body></body>',
+      }),
+    );
+    await page.goto('/blank.html');
+    const result = await page.evaluate(async () => {
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        `<form id="lateAdapter"><input type="checkbox" name="Terms" id="LateTerms"
+           data-val="true" data-val-mustbetrue="You must accept"></form>`,
+      );
+      const load = (src: string) =>
+        new Promise((resolve) => {
+          const script = document.createElement('script');
+          script.src = src;
+          script.onload = resolve;
+          document.head.appendChild(script);
+        });
+      await load('/dist/dv.js');
+      await load('/dist/dv.unobtrusive.js');
+      // right after the script, as a later deferred script would
+      dv.addMethod(
+        'mustbetrue',
+        ({ element }) => (element as HTMLInputElement).checked,
+        'x',
+      );
+      dv.unobtrusive.adapters.addBool('mustbetrue');
+
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      return Object.keys(dv.rules('#LateTerms'));
+    });
+
+    expect(result).toContain('mustbetrue');
+  });
+
   test('parse() picks up content added later, even after the validator exists', async ({
     page,
   }) => {

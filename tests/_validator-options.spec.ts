@@ -810,3 +810,26 @@ test('success is not called for a blank field whose only rule is optional', asyn
 
   expect(result).toEqual({ calls: ['b'], labels: 1 });
 });
+
+test('invalidHandler gets the validator as its second argument', async ({
+  page,
+}) => {
+  await page.goto('');
+
+  const result = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<form id="ihArgForm"><input name="a" required><input name="b" required></form>',
+    );
+    let result: unknown;
+    const v = dv.validate('#ihArgForm', {
+      invalidHandler(_event, validator) {
+        result = [validator === this, validator.numberOfInvalids()];
+      },
+    })!;
+    v.form();
+    return result;
+  });
+
+  expect(result).toEqual([true, 2]);
+});

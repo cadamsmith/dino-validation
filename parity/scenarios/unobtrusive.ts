@@ -231,7 +231,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: 'adapter registered by a later deferred script',
-    issue: 61,
     unobtrusive: true,
     defer: true,
     body: `<form action="/submit" method="post">
@@ -270,7 +269,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: 'unobtrusive.options.invalidHandler gets the validator',
-    issue: 66,
     unobtrusive: true,
     body: `<form action="/submit" method="post">${requiredInput('Name')}${requiredInput('Other')}${go}</form>`,
     jq: `$.validator.unobtrusive.options = { invalidHandler(e, v) { window.__out = v ? v.numberOfInvalids() : 'no validator arg'; } };`,
