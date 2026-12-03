@@ -100,10 +100,36 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
+  # temporary: compares dino-validation with jquery-validation + unobtrusive
+  # in Chromium, Firefox and WebKit (see parity/README.md)
+  parity:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --user 1001
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build:ci
+
+      - name: Run parity suite
+        run: npm run test:parity
+
   # the single required check: passes only if lint and every test job pass
   ci-passed:
     if: always()
-    needs: [lint, test]
+    needs: [lint, test, parity]
     runs-on: ubuntu-latest
 
     steps:
@@ -111,6 +137,7 @@ jobs:
         run: |
           test "${{ needs.lint.result }}" = success
           test "${{ needs.test.result }}" = success
+          test "${{ needs.parity.result }}" = success
 
   audit:
     runs-on: ubuntu-latest
