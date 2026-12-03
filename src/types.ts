@@ -27,8 +27,7 @@ export interface ValidatorSettings {
       ) => void);
   onclick: false | ((element: FormControlElement, event: Event) => void);
   errorPlacement:
-    | ((error: HTMLElement, element: FormControlElement) => void)
-    | null;
+    ((error: HTMLElement, element: FormControlElement) => void) | null;
   focusCleanup: boolean;
   rules: Record<string, ValidationRuleset | string>;
   messages: Record<string, string | Record<string, string>>;
@@ -49,13 +48,11 @@ export interface ValidatorSettings {
   debug: boolean;
   invalidHandler: null | ((event: CustomEvent<ValidationError[]>) => void);
   submitHandler:
-    | null
-    | ((form: HTMLFormElement, event: SubmitEvent) => boolean | undefined);
+    null | ((form: HTMLFormElement, event: SubmitEvent) => boolean | undefined);
 }
 
 export type ValidationMessage =
-  | string
-  | ((params: any, element: FormControlElement) => string);
+  string | ((params: any, element: FormControlElement) => string);
 
 export interface ValidationError {
   element: FormControlElement;
