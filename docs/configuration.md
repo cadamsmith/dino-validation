@@ -486,6 +486,17 @@ dv.validate('#myForm', {
 
 ## form submission
 
+### skipping validation
+
+A submit button with the `formnovalidate` attribute or the `cancel` class submits the form without validating it, for buttons such as Cancel, Back or Save draft. The `submitHandler`, if any, still runs.
+
+```html
+<button type="submit" name="cmd" value="draft" formnovalidate>
+  Save draft
+</button>
+<input type="submit" class="cancel" name="cmd" value="Cancel" />
+```
+
 ### submitHandler
 
 **Type:** `null | ((form: HTMLFormElement, event: SubmitEvent) => boolean | undefined)`

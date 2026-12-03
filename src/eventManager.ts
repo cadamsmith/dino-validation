@@ -150,20 +150,29 @@ export class FormEventManager {
         ? submitter
         : null;
 
-    const isValid = this.validateCallback();
-    if (!isValid) {
-      this.focusInvalidCallback();
-      e.preventDefault();
-      e.stopPropagation();
-      return;
-    }
+    // a button with formnovalidate or class="cancel" (Cancel, Back, Save
+    // draft) submits without validation, but still runs the submitHandler
+    const skipValidation =
+      !!this.submitButton &&
+      (this.submitButton.hasAttribute('formnovalidate') ||
+        this.submitButton.classList.contains('cancel'));
 
-    // async validations (e.g. remote) are running: wait for them, then
-    // the validator submits again if everything is valid
-    if (this.holdSubmitCallback(submitter ?? null)) {
-      e.preventDefault();
-      e.stopPropagation();
-      return;
+    if (!skipValidation) {
+      const isValid = this.validateCallback();
+      if (!isValid) {
+        this.focusInvalidCallback();
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+
+      // async validations (e.g. remote) are running: wait for them, then
+      // the validator submits again if everything is valid
+      if (this.holdSubmitCallback(submitter ?? null)) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
     }
 
     let hidden: HTMLInputElement | null = null;

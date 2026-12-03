@@ -298,3 +298,41 @@ test('submitHandler is called after all validations pass', async ({ page }) => {
   expect(result).toContain('submitHandler');
   expect(result[result.length - 1]).toBe('submitHandler');
 });
+
+test('buttons with formnovalidate or class="cancel" skip validation', async ({
+  page,
+}) => {
+  await page.goto('');
+
+  const result = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<form id="cancelForm"><input name="a" required>
+         <button type="submit" id="draft" name="cmd" value="draft" formnovalidate>Draft</button>
+         <input type="submit" id="cancel" class="cancel" name="cmd" value="Cancel">
+         <button type="submit" id="go">Go</button></form>`,
+    );
+    const form = document.querySelector('#cancelForm') as HTMLFormElement;
+    const calls: string[] = [];
+    const v = dv.validate(form, {
+      submitHandler: (f) => {
+        calls.push(new FormData(f).get('cmd') as string);
+        return false;
+      },
+    })!;
+    const submit = (id: string) =>
+      form.requestSubmit(document.getElementById(id) as HTMLButtonElement);
+
+    submit('draft');
+    submit('cancel');
+    const errorsAfterSkip = v.size();
+    submit('go');
+    return { calls, errorsAfterSkip, errorsAfterGo: v.size() };
+  });
+
+  expect(result).toEqual({
+    calls: ['draft', 'Cancel'],
+    errorsAfterSkip: 0,
+    errorsAfterGo: 1,
+  });
+});

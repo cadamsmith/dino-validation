@@ -162,7 +162,6 @@ export const unobtrusive: Scenario[] = [
   // ---------- known divergences ----------
   {
     name: 'formnovalidate submit button skips validation',
-    issue: 59,
     unobtrusive: true,
     body: `<form action="/submit" method="post">${requiredInput('Name')}${go}
       <button type="submit" id="skip" name="cmd" value="draft" formnovalidate>Save draft</button></form>`,
@@ -170,7 +169,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: 'class="cancel" submit button skips validation',
-    issue: 59,
     unobtrusive: true,
     body: `<form action="/submit" method="post">${requiredInput('Name')}
       <input type="submit" id="skip" class="cancel" name="cmd" value="Cancel"></form>`,
