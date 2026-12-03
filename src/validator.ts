@@ -53,7 +53,8 @@ export class Validator {
   currentForm: HTMLFormElement;
   errorContext!: HTMLElement;
   submitted: Record<string, string> = {};
-  invalid: Record<string, string> = {};
+  /** fields validated so far: their message, or false when valid */
+  invalid: Record<string, string | false> = {};
   successList: FormControlElement[] = [];
   errorList: ValidationError[] = [];
   errorMap: Record<string, string> = {};
@@ -288,11 +289,9 @@ export class Validator {
     this.currentElements = [target];
 
     const result = this.check(target);
-    if (result) {
-      delete this.invalid[element.name];
-    } else {
-      this.invalid[target.name] = 'Invalid';
-    }
+    // keep valid fields as false (not deleted): onkeyup revalidates every
+    // field that has been validated once, as jQuery does
+    this.invalid[target.name] = result ? false : 'Invalid';
 
     if (!this.numberOfInvalids()) {
       this.toHide.push(...this.containers);

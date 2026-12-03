@@ -93,7 +93,6 @@ export const core: Scenario[] = [
   },
   {
     name: '#1508: a field validated on blur is revalidated on keyup',
-    issue: 69,
     body: `<form id="f" action="/submit" method="post"><input name="box1" id="box1"><input name="box2" id="box2" value="something">${go}</form>`,
     ...validate(
       `{ rules: { box1: { required: true }, box2: { required: true } } }`,

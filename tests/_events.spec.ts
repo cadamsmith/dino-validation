@@ -441,3 +441,28 @@ test('an <input> without a type is validated on keyup and blur', async ({
 
   expect(result).toEqual([false, 0, 1]);
 });
+
+test('a field validated on blur is revalidated on keyup (jQuery #1508)', async ({
+  page,
+}) => {
+  await page.goto('');
+  await page.evaluate(() => {
+    (document.querySelector('#box2') as HTMLInputElement).value = 'something';
+    dv.validate('#testForm23', {
+      rules: { box1: { required: true }, box2: { required: true } },
+    });
+  });
+
+  const box1 = page.locator('#box1');
+  await box1.click();
+  await page.keyboard.type('something');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.press('Backspace');
+
+  await expect(box1).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#box1-error')).toHaveText(
+    'This field is required.',
+  );
+});
