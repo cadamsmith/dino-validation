@@ -344,7 +344,8 @@ export class Validator {
       (el) => !el.matches(notSelector) && !this.shouldIgnore(el),
     ) as FormControlElement[];
 
-    const formId = this.currentForm.id;
+    // getAttribute: a field named "id" shadows form.id
+    const formId = this.currentForm.getAttribute('id');
     if (formId) {
       const escapedId = escapeCssMeta(formId);
 

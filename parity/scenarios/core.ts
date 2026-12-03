@@ -86,7 +86,6 @@ export const core: Scenario[] = [
   },
   {
     name: 'form with an input named "id"',
-    issue: 68,
     body: `<form id="f" action="/submit" method="post"><input name="id" value="1"><input name="username" id="username" required>${go}</form>
       <input name="email" id="email" form="f" required>`,
     ...validate(`{}`),

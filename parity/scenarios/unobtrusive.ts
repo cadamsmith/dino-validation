@@ -309,7 +309,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: 'hidden input named "id" in the form',
-    issue: 68,
     unobtrusive: true,
     body: `<form action="/submit" method="post"><input type="hidden" name="id" value="5">${requiredInput('Title')}${go}</form>`,
     act: click('#go'),

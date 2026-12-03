@@ -661,3 +661,19 @@ test('validators do not share their messages', async ({ page }) => {
 
   expect(result).toBeUndefined();
 });
+
+test('a field named "id" does not break validation', async ({ page }) => {
+  await page.goto('');
+
+  const result = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<form id="idForm"><input name="id" value="1"><input name="username" required></form>
+       <input name="email" form="idForm" required>`,
+    );
+    const v = dv.validate('#idForm')!;
+    return { valid: v.form(), names: v.errorList.map((e) => e.element.name) };
+  });
+
+  expect(result).toEqual({ valid: false, names: ['username', 'email'] });
+});

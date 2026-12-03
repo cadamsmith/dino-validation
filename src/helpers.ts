@@ -39,10 +39,12 @@ export function findByName(
 
   const elements = Array.from(form.querySelectorAll(selector));
 
-  if (form.id) {
+  // getAttribute: a field named "id" shadows form.id
+  const formId = form.getAttribute('id');
+  if (formId) {
     const outsideElements = Array.from(
       document.querySelectorAll(selector),
-    ).filter((el) => el.matches(`[form="${escapeCssMeta(form.id)}"]`));
+    ).filter((el) => el.matches(`[form="${escapeCssMeta(formId)}"]`));
     elements.push(...outsideElements);
   }
 
