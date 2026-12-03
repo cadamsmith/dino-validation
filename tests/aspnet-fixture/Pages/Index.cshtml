@@ -1,0 +1,27 @@
+@page
+@model IndexModel
+<form id="aspnetForm" method="post">
+  <div asp-validation-summary="All"></div>
+  <div asp-validation-summary="ModelOnly"></div>
+  <div><label asp-for="Name"></label><input asp-for="Name" /><span asp-validation-for="Name"></span></div>
+  <div><input asp-for="Email" /><span asp-validation-for="Email"></span></div>
+  <div><input asp-for="Password" /><span asp-validation-for="Password"></span></div>
+  <div><input asp-for="ConfirmPassword" /><span asp-validation-for="ConfirmPassword"></span></div>
+  <div><input asp-for="Age" /><span asp-validation-for="Age"></span></div>
+  <div><input asp-for="Count" /><span asp-validation-for="Count"></span></div>
+  <div><input asp-for="Price" /><span asp-validation-for="Price"></span></div>
+  <div><input asp-for="Code" /><span asp-validation-for="Code"></span></div>
+  <div><input asp-for="Website" /><span asp-validation-for="Website"></span></div>
+  <div><input asp-for="Card" /><span asp-validation-for="Card"></span></div>
+  <div><input asp-for="Phone" /><span asp-validation-for="Phone"></span></div>
+  <div><input asp-for="Nick" /><span asp-validation-for="Nick"></span></div>
+  <div><input asp-for="Short" /><span asp-validation-for="Short"></span></div>
+  <div><input asp-for="Avatar" /><span asp-validation-for="Avatar"></span></div>
+  <div><input asp-for="AcceptTerms" /><span asp-validation-for="AcceptTerms"></span></div>
+  <div><select asp-for="Color"><option value="">--</option><option>Red</option></select><span asp-validation-for="Color"></span></div>
+  <div><input asp-for="Birthday" /><span asp-validation-for="Birthday"></span></div>
+  <div><input asp-for="UserName" /><span asp-validation-for="UserName"></span></div>
+  <div><textarea asp-for="Address.City"></textarea><span asp-validation-for="Address.City"></span></div>
+  <div><input asp-for="Address.ConfirmCity" /><span asp-validation-for="Address.ConfirmCity"></span></div>
+  <button type="submit">Save</button>
+</form>

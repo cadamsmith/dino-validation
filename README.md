@@ -14,12 +14,13 @@ This library is a partial port of the [jQuery Validation Plugin](https://github.
 
 ## features
 
-- **16 built-in validation methods** - required, email, URL, number, date, minlength, and more
+- **17 built-in validation methods** - required, email, URL, number, date, minlength, and more
 - **Significantly smaller than jQuery Validation** - Pure vanilla JavaScript with zero dependencies
 - **Declarative or programmatic API** - Define rules in HTML attributes or JavaScript
 - **Zero dependencies** - No jQuery required, works everywhere
 - **Modern ES6+** - ESM and UMD builds for all environments
 - **Localization support** - Customize error messages/methods for any locale
+- **ASP.NET unobtrusive validation** - Drop-in replacement for `jquery.validate.unobtrusive.js`: reads the `data-val-*` attributes from your DataAnnotations
 
 ## examples
 
@@ -74,6 +75,17 @@ const validator = dv.validate('#myForm', {
   },
 });
 ```
+
+### asp.net (unobtrusive validation)
+
+In `_ValidationScriptsPartial.cshtml`, replace the jquery-validation and jquery-validation-unobtrusive scripts with:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/dino-validation@VERSION/dist/dv.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dino-validation@VERSION/dist/dv.unobtrusive.min.js"></script>
+```
+
+Your `[Required]`, `[StringLength]`, `[Compare]`… attributes, `asp-validation-for` messages and `asp-validation-summary` work as before. See [unobtrusive validation for ASP.NET](docs/unobtrusive.md).
 
 ## size comparison
 
@@ -202,7 +214,7 @@ if (dv.valid(emailInput)) {
   Core API methods (`dv.validate`, `dv.valid`, `dv.rules`, etc.)
 
 - ✅ **[[built-in validation methods]](docs/methods.md)**
-  Complete list of all 16 validation methods
+  Complete list of all 17 validation methods
 
 - ⚙️ **[[configuration]](docs/configuration.md)**
   Configuration options
@@ -215,6 +227,9 @@ if (dv.valid(emailInput)) {
 
 - 🌍 **[[localization]](docs/localization.md)**
   Support for other locales across the world.
+
+- 🟪 **[[unobtrusive validation for asp.net]](docs/unobtrusive.md)**
+  Use with ASP.NET Core MVC, Razor Pages and MVC 5 `data-val-*` attributes
 
 - 🔄 **[[migrating from jquery-validation]](docs/jqv-migration.md)**
   Differences from **jquery-validation** api
@@ -232,7 +247,7 @@ The following features are planned for future releases:
 - **Additional validation methods** - Port community-contributed validation methods from jQuery Validation's `additional-methods.js` dist file
 - **Normalizer support** - Ability to transform/normalize field values before validation (e.g., trim whitespace, convert to lowercase)
 - **Documentation site** - Dedicated documentation website with interactive examples and improved navigation
-- **Unobtrusive validation support** - Support for `data-val-*` attributes to enable seamless integration with server-side frameworks (ASP.NET MVC, etc.) where validation rules defined in server-side model annotations are automatically applied client-side
+- **Remote validation** - Async server-side checks for the `remote` rule and ASP.NET's `[Remote]` attribute
 
 ## contributing
 
@@ -247,3 +262,5 @@ Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for gui
 MIT License - See [LICENSE](LICENSE) file for details.
 
 This library is based on the [jQuery Validation Plugin](https://github.com/jquery-validation/jquery-validation) by Jörn Zaefferer.
+
+The unobtrusive validation file (`dv.unobtrusive.js`) is ported from [jquery-validation-unobtrusive](https://github.com/aspnet/jquery-validation-unobtrusive), Copyright (c) .NET Foundation, licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).

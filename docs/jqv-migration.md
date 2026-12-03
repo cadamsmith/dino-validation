@@ -12,6 +12,7 @@ The API is intentionally similar to minimize the learning curve.
 | `$('#form').valid()`           | `dv.valid('#form')`             | Returns boolean            |
 | `$('#field').valid()`          | `dv.valid('#field')`            | Returns boolean            |
 | `$.validator.addMethod(...)`   | `dv.addMethod(...)`             | Add custom validators      |
+| `$('#field').rules('add', …)`  | `validator.setRules(name, …)`   | Replaces the field's rules |
 
 ## key differences
 
@@ -52,7 +53,7 @@ All the built-in validation methods are the same as jquery-validation, except fo
 
 - `date` method was not included, `dateISO` method renamed to `date`
 - `step` and `remote` methods were not included
-- additional methods moved to built-in methods: `creditcard`, `regex`, `nonalphamin`
+- additional methods moved to built-in methods: `creditcard`, `regex`, `nonalphamin`, `extension`
 
 **4. Missing Options**
 
@@ -61,3 +62,7 @@ The following jquery-validation settings were not included:
 - `normalizer` - Transform field values before validation
 - `groups` - Group multiple fields into a single error message
 - `focusInvalid` - enable/disable focusing of invalid elements on form submission
+
+## jquery.validate.unobtrusive (ASP.NET)
+
+If you use Microsoft's `jquery.validate.unobtrusive.js`, swap it for `dv.unobtrusive.js`. See [Unobtrusive validation for ASP.NET](unobtrusive.md).
