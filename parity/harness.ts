@@ -207,6 +207,11 @@ export async function run(
     await page.waitForTimeout(50);
     await s.act(page);
     await page.waitForTimeout(150);
+    // the form was posted: wait for the navigation, which on a slow machine
+    // may not have finished yet (evaluating then fails mid-navigation)
+    if (requests.some((r) => r.startsWith('SUBMIT'))) {
+      await page.waitForURL('**/submit');
+    }
 
     const result: Snapshot = page.url().endsWith('/submit')
       ? { submitted: 'yes' }
