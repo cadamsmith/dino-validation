@@ -56,8 +56,13 @@ jobs:
             project: chromium
           - name: mobile-chrome
             project: mobile-chrome
-          - name: firefox
+          # Firefox is the slowest: split its tests in two
+          - name: firefox 1/2
             project: firefox
+            shard: 1/2
+          - name: firefox 2/2
+            project: firefox
+            shard: 2/2
           - name: webkit
             project: webkit
           - name: mobile-safari
@@ -83,7 +88,7 @@ jobs:
         run: npm run build:ci
 
       - name: Run tests
-        run: npx playwright test --project=${{ matrix.project }}
+        run: npx playwright test --project=${{ matrix.project }} ${{ matrix.shard && format('--shard={0}', matrix.shard) || '' }}
         env:
           DV_MIN: ${{ matrix.minified && '1' || '' }}
 
@@ -91,7 +96,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report-${{ matrix.project }}${{ matrix.minified && '-min' || '' }}
+          name: playwright-report-${{ strategy.job-index }}
           path: playwright-report/
           retention-days: 7
 
