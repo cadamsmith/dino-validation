@@ -498,3 +498,23 @@ test('validating again with the same value reuses the running request', async ({
 
   expect(calls).toBe(1);
 });
+
+test("remote's own message is formatted with the value", async ({ page }) => {
+  await mockServer(page);
+  await page.goto('');
+  await addForm(page, true);
+
+  const message = await page.evaluate(async () => {
+    const v = dv.validate('#remoteForm')!;
+    v.setRules(
+      'handle',
+      { remote: '/check-user' },
+      { remote: "'{0}' is already taken" },
+    );
+    (document.querySelector('#handle') as HTMLInputElement).value = 'bobtaken';
+    await dv.validAsync('#handle');
+    return v.errorList[0]?.message;
+  });
+
+  expect(message).toBe("'bobtaken' is already taken");
+});

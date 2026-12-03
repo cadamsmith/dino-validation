@@ -6,13 +6,15 @@ The API is intentionally similar to minimize the learning curve.
 
 ## api method mapping
 
-| jQuery Validation              | dino-validation                 | Notes                      |
-| ------------------------------ | ------------------------------- | -------------------------- |
-| `$('#form').validate(options)` | `dv.validate('#form', options)` | Returns Validator instance |
-| `$('#form').valid()`           | `dv.valid('#form')`             | Returns boolean            |
-| `$('#field').valid()`          | `dv.valid('#field')`            | Returns boolean            |
-| `$.validator.addMethod(...)`   | `dv.addMethod(...)`             | Add custom validators      |
-| `$('#field').rules('add', …)`  | `validator.setRules(name, …)`   | Replaces the field's rules |
+| jQuery Validation                                      | dino-validation                  | Notes                                                                  |
+| ------------------------------------------------------ | -------------------------------- | ---------------------------------------------------------------------- |
+| `$('#form').validate(options)`                         | `dv.validate('#form', options)`  | Returns Validator instance                                             |
+| `$('#form').valid()`                                   | `dv.valid('#form')`              | Returns boolean                                                        |
+| `$('#field').valid()`                                  | `dv.valid('#field')`             | Returns boolean                                                        |
+| `$.validator.addMethod(...)`                           | `dv.addMethod(...)`              | Add custom validators                                                  |
+| `$('#field').rules('add', …)`                          | `validator.setRules(name, …)`    | Replaces the field's rules                                             |
+| `$('#field').rules('remove')`                          | `validator.setRules(name, null)` | Removes all of the field's rules; to remove some, set the ones to keep |
+| `$.validator.addMethod(name, …)` on an existing method | `dv.localize({ name: fn })`      | `dv.addMethod` doesn't replace an existing method                      |
 
 ## key differences
 
@@ -57,13 +59,29 @@ All the built-in validation methods are the same as jquery-validation, except fo
 - async methods return a promise instead of `"pending"`; a pending field is not marked valid, and `dv.validAsync()` waits for the answer. See [async methods](custom-methods.md#async-methods)
 - additional methods moved to built-in methods: `creditcard`, `regex`, `nonalphamin`, `extension`
 
-**4. Missing Options**
+**4. Callback Signatures**
+
+- `highlight(element, errorClasses, validClasses)` and `unhighlight(...)` get the classes as **arrays** (jQuery passes strings). Spread them: `element.classList.add(...errorClasses)`. Ported jQuery code that calls `classList.add(errorClass)` adds one bogus class (`a,b`) when there are several classes.
+- `invalidHandler(event, validator)` gets the validator as its second argument, as in jQuery; the errors are in `event.detail`.
+
+**5. Missing Options and API**
 
 The following jquery-validation settings were not included:
 
 - `normalizer` - Transform field values before validation
 - `groups` - Group multiple fields into a single error message
 - `focusInvalid` - enable/disable focusing of invalid elements on form submission
+- `customElements` - extra selectors to validate and listen on
+- `ariaDescribedByCleanup` - remove the error's id from `aria-describedby` once the field is valid
+
+And these parts of the API:
+
+- `contenteditable` fields are not validated (only `input`, `select` and `textarea`)
+- `$.validator.setDefaults(...)`: there are no global defaults for `dv.validate`; pass the options to each call (with unobtrusive validation, use `dv.unobtrusive.options`)
+- `$.validator.addClassRules(className, rules)`: `dv.addMethod(name, fn, message, true)` maps a class to one method of the same name
+- `$('#field').rules('remove', 'min max')`: see the table above
+- `$.validator.autoCreateRanges`
+- `$.validator.format`: write `{0}` placeholders in messages, or use a [function message](error-messages.md)
 
 ## jquery.validate.unobtrusive (ASP.NET)
 

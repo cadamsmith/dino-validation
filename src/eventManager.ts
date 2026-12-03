@@ -10,6 +10,8 @@ import {
 const EVENT_TARGETS = {
   FOCUS_TARGETS: [
     "[type='text']",
+    // an <input> without a type is a text input
+    'input:not([type])',
     "[type='password']",
     "[type='file']",
     'select',
@@ -52,12 +54,14 @@ export class FormEventManager {
     onKeyUp: ((e: Event) => void) | null;
     onClick: ((e: Event) => void) | null;
     onSubmit: ((e: Event) => void) | null;
+    onInvalidForm: ((e: Event) => void) | null;
   } = {
     onFocusIn: null,
     onFocusOut: null,
     onKeyUp: null,
     onClick: null,
     onSubmit: null,
+    onInvalidForm: null,
   };
 
   private submitButton: HTMLInputElement | HTMLButtonElement | null = null;
@@ -107,14 +111,19 @@ export class FormEventManager {
       this.form.addEventListener('submit', this.boundEventHandlers.onSubmit);
     }
 
-    const invalidHandler = this.settings.invalidHandler;
+    // the validator wraps it to pass itself as the second argument
+    const invalidHandler = this.settings.invalidHandler as
+      ((event: CustomEvent) => void) | null;
     if (invalidHandler) {
-      this.form.addEventListener('invalid-form', (e) => {
-        if (!this.isCustomEvent(e)) {
-          return;
+      this.boundEventHandlers.onInvalidForm = (e) => {
+        if (this.isCustomEvent(e)) {
+          invalidHandler(e);
         }
-        invalidHandler(e);
-      });
+      };
+      this.form.addEventListener(
+        'invalid-form',
+        this.boundEventHandlers.onInvalidForm,
+      );
     }
   }
 
@@ -143,20 +152,29 @@ export class FormEventManager {
         ? submitter
         : null;
 
-    const isValid = this.validateCallback();
-    if (!isValid) {
-      this.focusInvalidCallback();
-      e.preventDefault();
-      e.stopPropagation();
-      return;
-    }
+    // a button with formnovalidate or class="cancel" (Cancel, Back, Save
+    // draft) submits without validation, but still runs the submitHandler
+    const skipValidation =
+      !!this.submitButton &&
+      (this.submitButton.hasAttribute('formnovalidate') ||
+        this.submitButton.classList.contains('cancel'));
 
-    // async validations (e.g. remote) are running: wait for them, then
-    // the validator submits again if everything is valid
-    if (this.holdSubmitCallback(submitter ?? null)) {
-      e.preventDefault();
-      e.stopPropagation();
-      return;
+    if (!skipValidation) {
+      const isValid = this.validateCallback();
+      if (!isValid) {
+        this.focusInvalidCallback();
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+
+      // async validations (e.g. remote) are running: wait for them, then
+      // the validator submits again if everything is valid
+      if (this.holdSubmitCallback(submitter ?? null)) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
     }
 
     let hidden: HTMLInputElement | null = null;
@@ -210,6 +228,12 @@ export class FormEventManager {
     if (this.boundEventHandlers.onSubmit) {
       this.form.removeEventListener('submit', this.boundEventHandlers.onSubmit);
     }
+    if (this.boundEventHandlers.onInvalidForm) {
+      this.form.removeEventListener(
+        'invalid-form',
+        this.boundEventHandlers.onInvalidForm,
+      );
+    }
 
     // Clear references
     this.boundEventHandlers.onFocusIn = null;
@@ -217,6 +241,7 @@ export class FormEventManager {
     this.boundEventHandlers.onKeyUp = null;
     this.boundEventHandlers.onClick = null;
     this.boundEventHandlers.onSubmit = null;
+    this.boundEventHandlers.onInvalidForm = null;
   }
 
   /**

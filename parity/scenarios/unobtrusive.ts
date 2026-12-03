@@ -162,7 +162,6 @@ export const unobtrusive: Scenario[] = [
   // ---------- known divergences ----------
   {
     name: 'formnovalidate submit button skips validation',
-    issue: 59,
     unobtrusive: true,
     body: `<form action="/submit" method="post">${requiredInput('Name')}${go}
       <button type="submit" id="skip" name="cmd" value="draft" formnovalidate>Save draft</button></form>`,
@@ -170,7 +169,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: 'class="cancel" submit button skips validation',
-    issue: 59,
     unobtrusive: true,
     body: `<form action="/submit" method="post">${requiredInput('Name')}
       <input type="submit" id="skip" class="cancel" name="cmd" value="Cancel"></form>`,
@@ -178,7 +176,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: 'ignore: [] validates hidden fields',
-    issue: 56,
     unobtrusive: true,
     body: `<form action="/submit" method="post">${requiredInput('Name')}
       <input type="hidden" name="Hid" data-val="true" data-val-required="Hid is required">${valmsg('Hid')}${go}</form>`,
@@ -191,7 +188,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: 'ignore with a compound :hidden selector',
-    issue: 56,
     unobtrusive: true,
     body: `<form action="/submit" method="post">${requiredInput('Name')}
       <input type="text" name="Skip" class="skipme" data-val="true" data-val-required="Skip is required">${valmsg('Skip')}${go}</form>`,
@@ -201,7 +197,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: 'fields inside <fieldset disabled> are not validated',
-    issue: 58,
     unobtrusive: true,
     body: `<form action="/submit" method="post">${requiredInput('Name')}<fieldset disabled>${requiredInput('Later')}</fieldset>${go}</form>`,
     act: async (page) => {
@@ -211,7 +206,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: '[Compare]: changing Password rechecks ConfirmPassword',
-    issue: 57,
     unobtrusive: true,
     // jQuery marks the target with a helper class
     ignore: ['fields'],
@@ -229,7 +223,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: '[Compare] target not in the form: rule dropped, other rules still run',
-    issue: 57,
     unobtrusive: true,
     body: `<form action="/submit" method="post">${requiredInput('Name')}
       <input type="text" name="Confirm" id="Confirm" data-val="true" data-val-equalto="must match" data-val-equalto-other="*.Missing">${valmsg('Confirm')}
@@ -238,7 +231,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: 'adapter registered by a later deferred script',
-    issue: 61,
     unobtrusive: true,
     defer: true,
     body: `<form action="/submit" method="post">
@@ -249,7 +241,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: 'culture override of date reaches data-val-date fields',
-    issue: 62,
     unobtrusive: true,
     jq: `$.validator.methods.date = function (v, el) { return this.optional(el) || /^\\d{2}\\/\\d{2}\\/\\d{4}$/.test(v); };`,
     dv: `dv.localize({ date: ({ blank, value }) => blank || /^\\d{2}\\/\\d{2}\\/\\d{4}$/.test(value) });`,
@@ -261,7 +252,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: '<input> without a type: fixing it clears the error on keyup',
-    issue: 63,
     unobtrusive: true,
     body: `<form action="/submit" method="post"><input name="Name" id="Name" data-val="true" data-val-required="Name is required">${valmsg('Name')}${go}</form>`,
     act: async (page) => {
@@ -271,14 +261,12 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: 'two data-valmsg-for containers for one field',
-    issue: 64,
     unobtrusive: true,
     body: `<form action="/submit" method="post">${requiredInput('Name')}${valmsg('Name')}${go}</form>`,
     act: click('#go'),
   },
   {
     name: 'unobtrusive.options.invalidHandler gets the validator',
-    issue: 66,
     unobtrusive: true,
     body: `<form action="/submit" method="post">${requiredInput('Name')}${requiredInput('Other')}${go}</form>`,
     jq: `$.validator.unobtrusive.options = { invalidHandler(e, v) { window.__out = v ? v.numberOfInvalids() : 'no validator arg'; } };`,
@@ -287,7 +275,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: 'creditcard with a stray letter',
-    issue: 65,
     unobtrusive: true,
     body: `<form action="/submit" method="post"><input type="text" name="Cc" id="Cc" data-val="true" data-val-creditcard="Bad card">${valmsg('Cc')}${go}</form>`,
     act: async (page) => {
@@ -309,7 +296,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: 'hidden input named "id" in the form',
-    issue: 68,
     unobtrusive: true,
     body: `<form action="/submit" method="post"><input type="hidden" name="id" value="5">${requiredInput('Title')}${go}</form>`,
     act: click('#go'),

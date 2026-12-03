@@ -738,3 +738,98 @@ test('test settings.escapeHtml true', async ({ page }) => {
     true,
   ]);
 });
+
+test('option: ignore, jQuery forms', async ({ page }) => {
+  await page.goto('');
+
+  const result = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<form id="ignoreForm">
+         <input name="visible" required>
+         <input name="skip" class="skipme" required>
+         <input type="hidden" name="hid" required>
+         <input type="hidden" name="keep" class="keep" required>
+       </form>`,
+    );
+    const form = document.querySelector('#ignoreForm') as HTMLFormElement;
+    const invalid = (ignore: string | string[]) => {
+      const v = dv.validate(form, { ignore })!;
+      v.form();
+      const names = v.errorList.map((e) => e.element.name);
+      v.destroy();
+      return names;
+    };
+
+    return {
+      emptyArray: invalid([]),
+      emptyString: invalid(''),
+      list: invalid(':hidden, .skipme'),
+      array: invalid([':hidden', '.skipme']),
+      compound: invalid(':hidden:not(.keep)'),
+      descendant: invalid('form :hidden'),
+      invalidSelector: invalid(':hidden, :input'),
+    };
+  });
+
+  expect(result).toEqual({
+    emptyArray: ['visible', 'skip', 'hid', 'keep'],
+    emptyString: ['visible', 'skip', 'hid', 'keep'],
+    list: ['visible'],
+    array: ['visible'],
+    compound: ['visible', 'skip', 'keep'],
+    descendant: ['visible', 'skip'],
+    // the bad part ignores nothing; :hidden still works
+    invalidSelector: ['visible', 'skip'],
+  });
+});
+
+test('success is not called for a blank field whose only rule is optional', async ({
+  page,
+}) => {
+  await page.goto('');
+
+  const result = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<form id="neutralForm"><input name="a"><input name="b" value="x@y.z">
+         <input name="c"><input type="checkbox" id="neutralChk"></form>`,
+    );
+    const calls: string[] = [];
+    const v = dv.validate('#neutralForm', {
+      rules: {
+        a: { email: true },
+        b: { email: true },
+        c: { required: '#neutralChk:checked' },
+      },
+      success: (_labels, element) => calls.push(element.name),
+    })!;
+    v.form();
+    return { calls, labels: v.errors().length };
+  });
+
+  expect(result).toEqual({ calls: ['b'], labels: 1 });
+});
+
+test('invalidHandler gets the validator as its second argument', async ({
+  page,
+}) => {
+  await page.goto('');
+
+  const result = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<form id="ihArgForm"><input name="a" required><input name="b" required></form>',
+    );
+    let result: unknown;
+    const v = dv.validate('#ihArgForm', {
+      invalidHandler(_event, validator) {
+        result = [validator === this, validator.numberOfInvalids()];
+      },
+    })!;
+    v.form();
+    return result;
+  });
+
+  expect(result).toEqual([true, 2]);
+});

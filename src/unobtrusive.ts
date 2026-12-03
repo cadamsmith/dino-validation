@@ -8,8 +8,11 @@
  * `data-valmsg-summary`, `field-validation-*`, `validation-summary-*`,
  * `input-validation-error`) and the same `adapters.add/addBool/addSingleVal/addMinMax` API.
  *
- * Load it after dino-validation. Forms are parsed automatically when the DOM is ready;
- * call `dv.unobtrusive.parse(selector)` for content added later.
+ * Load it after dino-validation. Forms are parsed automatically on
+ * DOMContentLoaded, or in a later task if the DOM is already parsed (defer
+ * and module scripts), so adapters and options set by code that runs right
+ * after it still apply; call `dv.unobtrusive.parse(selector)` for content
+ * added later.
  *
  * Ported from jquery-validation-unobtrusive
  * (https://github.com/aspnet/jquery-validation-unobtrusive),
@@ -73,6 +76,7 @@ export interface UnobtrusiveOptions extends ValidatorDefaults {
   invalidHandler?: (
     this: HTMLFormElement,
     event: CustomEvent<ValidationError[]>,
+    validator: Validator,
   ) => void;
   /** called after a field's message is cleared, with `this` as the form */
   success?: (
@@ -121,13 +125,14 @@ interface FormInfo {
 
 const formInfos = new WeakMap<HTMLFormElement, FormInfo>();
 
-/** The message container each error element was placed in. */
-const errorContainers = new WeakMap<HTMLElement, HTMLElement>();
+/** The message containers (`data-valmsg-for`) of each error element. */
+const errorContainers = new WeakMap<HTMLElement, HTMLElement[]>();
 
 /**
  * Settings for the validators it creates (any dino-validation option except
- * rules and messages) and hooks. Set them before the DOM is ready to affect
- * the first parse; the hooks can be set at any time.
+ * rules and messages) and hooks. Set them before the first parse (on
+ * DOMContentLoaded, or in a later task if the DOM is already parsed) to affect
+ * it; the hooks can be set at any time.
  */
 export const options: UnobtrusiveOptions = {};
 
@@ -135,15 +140,19 @@ export const options: UnobtrusiveOptions = {};
 methods.set('__dummy__', () => true);
 
 /**
- * jQuery Validation's `date`: anything `new Date()` can parse, such as
- * "12/31/2020", which ASP.NET MVC 5 writes for DateTime fields with data-val-date.
- * dino-validation's own `date` only accepts ISO dates.
+ * The rule for `data-val-date`. By default jQuery Validation's `date`:
+ * anything `new Date()` can parse, such as "12/31/2020", which ASP.NET MVC 5
+ * writes for DateTime fields. dino-validation's own `date` only accepts ISO
+ * dates. If `date` has been replaced for a culture (`dv.localize({ date })`,
+ * or a `methods_*` localization), that one is used, as with jQuery.
  */
-methods.set(
-  'unobtrusivedate',
-  ({ blank, value }) =>
-    blank || !/Invalid|NaN/.test(new Date(value).toString()),
-);
+methods.set('unobtrusivedate', (input) => {
+  const date = methods.get('date');
+  if (date && !methods.isDefault('date')) {
+    return date(input);
+  }
+  return input.blank || !/Invalid|NaN/.test(new Date(input.value).toString());
+});
 messages.set('unobtrusivedate', 'Please enter a valid date.');
 
 function setValidationValues(
@@ -191,20 +200,28 @@ function onError(
   input: FormControlElement,
   errorClasses: string[],
 ): void {
-  const container = form.querySelector<HTMLElement>(
+  // a field can have several containers (e.g. inline and in a tooltip)
+  const containers = findInForm(
+    form,
     `[data-valmsg-for='${escapeCssMeta(input.name)}']`,
   );
 
-  if (container) {
+  containers.forEach((container) => {
     container.classList.remove('field-validation-valid');
     container.classList.add('field-validation-error');
-    errorContainers.set(error, container);
+  });
+  if (containers.length) {
+    errorContainers.set(error, containers);
   }
 
-  if (container && shouldReplace(container)) {
-    container.innerHTML = '';
+  // like jQuery, the first container's data-valmsg-replace decides; the
+  // others get a copy of the error
+  if (containers[0] && shouldReplace(containers[0])) {
     error.classList.remove(...errorClasses);
-    container.appendChild(error);
+    containers.forEach((container, i) => {
+      container.innerHTML = '';
+      container.appendChild(i === 0 ? error : error.cloneNode(true));
+    });
   } else {
     // left out of the DOM: the container keeps its own content
     error.style.display = 'none';
@@ -241,17 +258,15 @@ function onErrors(validator: Validator): void {
 
 function onSuccess(labels: HTMLElement[]): void {
   for (const label of labels) {
-    const container = errorContainers.get(label);
-    if (!container) {
-      continue;
-    }
-
-    container.classList.add('field-validation-valid');
-    container.classList.remove('field-validation-error');
+    const containers = errorContainers.get(label) ?? [];
     errorContainers.delete(label);
 
-    if (shouldReplace(container)) {
-      container.innerHTML = '';
+    for (const container of containers) {
+      container.classList.add('field-validation-valid');
+      container.classList.remove('field-validation-error');
+      if (shouldReplace(container)) {
+        container.innerHTML = '';
+      }
     }
   }
 }
@@ -301,7 +316,7 @@ function validatorOptions(form: HTMLFormElement): Partial<ValidatorSettings> {
     },
     invalidHandler(this: Validator, event) {
       onErrors(this);
-      options.invalidHandler?.call(form, event);
+      options.invalidHandler?.call(form, event, this);
     },
     success(labels, element) {
       onSuccess(labels);
@@ -486,7 +501,10 @@ adapters.add('equalto', ['other'], (opts) => {
     `[name='${escapeCssMeta(fullOtherName)}']`,
   );
 
-  setValidationValues(opts, 'equalto', target);
+  // like jQuery: no other field in the form, no rule
+  if (target) {
+    setValidationValues(opts, 'equalto', target);
+  }
 });
 
 adapters.add('required', (opts) => {
@@ -557,11 +575,16 @@ adapters.add('fileextensions', ['extensions'], (opts) => {
   setValidationValues(opts, 'extension', opts.params['extensions']);
 });
 
+// Parse when the DOM is ready, never while this script is still running, so
+// code after it can still register adapters and set options. While the page
+// loads: on DOMContentLoaded, before listeners the page adds later (which can
+// then use the validators). Once the DOM is parsed (defer and module
+// scripts, ESM imports, scripts added later): in a later task, like jQuery 3.
 if (typeof document !== 'undefined') {
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => parse(document));
   } else {
-    parse(document);
+    setTimeout(() => parse(document));
   }
 }
 

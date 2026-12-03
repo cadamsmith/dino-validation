@@ -1,7 +1,8 @@
 import { Validator } from './validator';
 
 export interface ValidatorSettings {
-  ignore: string;
+  /** selector list (or array of them) of fields to skip; `:hidden` means not visible */
+  ignore: string | string[];
   errorClass: string;
   validClass: string;
   pendingClass: string;
@@ -31,7 +32,8 @@ export interface ValidatorSettings {
     ((error: HTMLElement, element: FormControlElement) => void) | null;
   focusCleanup: boolean;
   rules: Record<string, ValidationRuleset | string>;
-  messages: Record<string, string | Record<string, string>>;
+  /** by field name: one message, or messages by method (strings or functions) */
+  messages: Record<string, string | Record<string, ValidationMessage>>;
   escapeHtml: boolean;
   showErrors:
     | ((
@@ -47,7 +49,13 @@ export interface ValidatorSettings {
     | ((labels: HTMLElement[], element: FormControlElement) => void);
   onsubmit: boolean;
   debug: boolean;
-  invalidHandler: null | ((event: CustomEvent<ValidationError[]>) => void);
+  invalidHandler:
+    | null
+    | ((
+        this: Validator,
+        event: CustomEvent<ValidationError[]>,
+        validator: Validator,
+      ) => void);
   submitHandler:
     null | ((form: HTMLFormElement, event: SubmitEvent) => boolean | undefined);
 }

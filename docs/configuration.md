@@ -98,7 +98,7 @@ dv.validate('#myForm', {
 **Type:** `string | null`
 **Default:** `null`
 
-CSS selector for a container element where all error labels should be placed. Overrides default error placement.
+CSS selector for a container element where all error labels should be placed. Overrides default error placement. If the selector matches several elements, only the first is used (jQuery Validation adds a copy of each label to every match).
 
 **Example:**
 
@@ -115,7 +115,7 @@ dv.validate('#myForm', {
 **Type:** `string | null`
 **Default:** `null`
 
-CSS selector for a container element that should be shown when errors exist and hidden when the form is valid.
+CSS selector for the container elements that should be shown when errors exist and hidden when the form is valid. Every element the selector matches is shown and hidden, for example a banner at the top of the form and another at the bottom.
 
 **Example:**
 
@@ -424,6 +424,23 @@ dv.validate('#myForm', {
 });
 ```
 
+Conditional rules, as in jQuery Validation. A rule applies only when its condition holds: a selector that matches in the form, or a function of the element.
+
+```javascript
+dv.validate('#myForm', {
+  rules: {
+    // required only while #newsletter is checked
+    email: { required: '#newsletter:checked' },
+    // the same, with a function
+    phone: { required: (element) => element.form.contact.value === 'phone' },
+    // any rule: { param, depends }
+    company: { minlength: { param: 2, depends: '#isBusiness:checked' } },
+  },
+});
+```
+
+A function parameter is called with the element when the field is validated, so `minlength: (el) => …` works too. `required` is always checked first and `remote` last.
+
 ### messages
 
 **Type:** `Record<string, string | Record<string, string>>`
@@ -459,10 +476,10 @@ dv.validate('#myForm', {
 
 ### ignore
 
-**Type:** `string`
+**Type:** `string | string[]`
 **Default:** `':hidden'`
 
-CSS selector for form elements to skip during validation. The value `':hidden'` is handled specially to ignore non-visible elements.
+CSS selector list for form elements to skip during validation. `:hidden` means "not visible", as in jQuery, and works in a list or a compound selector (`':hidden, .skip'`, `':hidden:not(.select2-hidden-accessible)'`). An array of selectors works too.
 
 **Example:**
 
@@ -474,17 +491,36 @@ dv.validate('#myForm', {
 });
 ```
 
-Validate all fields (including hidden):
+Ignore hidden fields and fields with a class:
 
 ```javascript
 dv.validate('#myForm', {
-  ignore: '',
+  ignore: ':hidden, .skip-validation',
 });
 ```
 
-**Note:** The default `':hidden'` value uses special logic to check element visibility. For other selectors, standard CSS selector matching is used.
+Validate all fields (including hidden), like jQuery's `ignore: []`:
+
+```javascript
+dv.validate('#myForm', {
+  ignore: [], // or ''
+});
+```
+
+**Note:** Other jQuery-only selectors (`:input`, `:checkbox`, `:visible`…) are not supported. A selector the browser can't parse ignores nothing and logs a warning, so a typo can't turn validation off.
 
 ## form submission
+
+### skipping validation
+
+A submit button with the `formnovalidate` attribute or the `cancel` class submits the form without validating it, for buttons such as Cancel, Back or Save draft. The `submitHandler`, if any, still runs.
+
+```html
+<button type="submit" name="cmd" value="draft" formnovalidate>
+  Save draft
+</button>
+<input type="submit" class="cancel" name="cmd" value="Cancel" />
+```
 
 ### submitHandler
 
@@ -526,18 +562,18 @@ dv.validate('#myForm', {
 
 ### invalidHandler
 
-**Type:** `null | ((event: CustomEvent<ValidationError[]>) => void)`
+**Type:** `null | ((event: CustomEvent<ValidationError[]>, validator: Validator) => void)`
 **Default:** `null`
 
-Custom handler called when form validation fails. Receives a CustomEvent with error details in the `detail` property.
+Custom handler called when form validation fails. Receives a CustomEvent with error details in the `detail` property, and the validator (as in jQuery Validation).
 
 **Example:**
 
 ```javascript
 dv.validate('#myForm', {
-  invalidHandler: (event) => {
+  invalidHandler: (event, validator) => {
     const errors = event.detail;
-    console.log(`Form has ${errors.length} validation errors`);
+    console.log(`Form has ${validator.numberOfInvalids()} validation errors`);
 
     // Show error summary
     const summary = errors.map((e) => e.message).join(', ');

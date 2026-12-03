@@ -74,7 +74,7 @@ Notes:
 - Rules from plain HTML attributes apply too, as in jQuery Validation: ASP.NET writes `type="email"`, `type="number"`, `type="date"` and `maxlength="…"`, which add `email`, `number`, `date` and `maxlength`.
 - `[Compare]` writes `data-val-equalto-other="*.Password"`. The `*.` is replaced with the field's model prefix, so `Address.ConfirmCity` is compared with `Address.City`.
 - A non-nullable `bool` gets `data-val-required`, but an unchecked checkbox means `false`, which is a value. Like Microsoft's script, the `required` adapter skips checkboxes. To require a checked box, add a custom adapter (see below).
-- `number` and `range` expect `.` as the decimal separator, as in jQuery Validation. For other cultures, replace the method with `dv.localize` or use `type="number"` inputs.
+- `number` and `range` expect `.` as the decimal separator, as in jQuery Validation. For other cultures, replace the method with `dv.localize` or use `type="number"` inputs. The same goes for dates: replacing `date` (`dv.localize({ date })`, or a `methods_*` localization file) also changes `data-val-date` fields, as the classic MVC 5 culture fix does with jQuery.
 
 ### [Remote]
 
@@ -117,7 +117,7 @@ Parses one element. Parsing an element again replaces its rules. With `skipAttac
 
 ### dv.unobtrusive.adapters
 
-The list of adapters, with the same helpers as Microsoft's script. Each returns `adapters`, so calls can be chained. Register adapters before the DOM is ready, or call `parse` again afterwards.
+The list of adapters, with the same helpers as Microsoft's script. Each returns `adapters`, so calls can be chained. Register adapters before the first parse, or call `parse` again afterwards. The first parse runs on `DOMContentLoaded` when the script runs while the page loads, or in a later task if the DOM is already parsed (`defer` and module scripts, `import 'dino-validation/unobtrusive'`, scripts added later). Either way, code that runs right after the script (an inline script, a later `defer` script, or the body of the importing module) is in time, and `DOMContentLoaded` listeners the page adds afterwards see the parsed forms.
 
 ```javascript
 // data-val-mustbetrue="…": the rule has no parameters
@@ -155,7 +155,7 @@ Porting an existing adapter usually means changing `$.validator.unobtrusive.adap
 
 ### dv.unobtrusive.options
 
-Settings and hooks for the validators it creates. It takes the place of both `$.validator.unobtrusive.options` and `$.validator.setDefaults`: any [configuration](configuration.md) option except `rules` and `messages` can be set here. Set them before the DOM is ready (hooks can be set at any time):
+Settings and hooks for the validators it creates. It takes the place of both `$.validator.unobtrusive.options` and `$.validator.setDefaults`: any [configuration](configuration.md) option except `rules` and `messages` can be set here. Set them before the first parse (see [adapters](#dvunobtrusiveadapters); hooks can be set at any time):
 
 ```javascript
 // Bootstrap 5 styling, and validate hidden inputs behind select2/TinyMCE
@@ -163,13 +163,14 @@ Object.assign(dv.unobtrusive.options, {
   errorClass: 'is-invalid', // default 'input-validation-error'
   validClass: 'is-valid', // default 'valid'
   ignore: '', // default ':hidden'
-  invalidHandler(event) {
+  invalidHandler(event, validator) {
     // this is the form; event.detail is the error list
+    console.log(validator.numberOfInvalids());
   },
 });
 ```
 
-The `errorPlacement(error, element)`, `invalidHandler(event)` and `success(labels, element)` hooks are called after the built-in handling, with `this` as the form. Other function options (such as `highlight`) behave as in `dv.validate`.
+The `errorPlacement(error, element)`, `invalidHandler(event, validator)` and `success(labels, element)` hooks are called after the built-in handling, with `this` as the form. Other function options (such as `highlight`) behave as in `dv.validate`.
 
 If you create a form's validator yourself with `dv.validate(form, …)` before it is parsed, that validator is kept and the unobtrusive display (containers and summary) is not set up for it. Use `dv.unobtrusive.options` instead.
 
@@ -177,7 +178,7 @@ If you create a form's validator yourself with `dv.validate(form, …)` before i
 
 - `remote` uses `fetch`, and its answer is cached until the field or its additional fields change.
 - `data-val-accept` (MIME types) has no adapter, as dino-validation has no `accept` method.
-- `data-val-date` maps to `unobtrusivedate` (jQuery Validation's lenient `date`), because dino-validation's own `date` only accepts ISO dates (`yyyy-mm-dd`), which is what `type="date"` inputs give.
+- `data-val-date` maps to `unobtrusivedate` (jQuery Validation's lenient `date`), because dino-validation's own `date` only accepts ISO dates (`yyyy-mm-dd`), which is what `type="date"` inputs give. Once `date` has been replaced, `unobtrusivedate` uses the replacement.
 - `parse` adds rules to forms that already have a validator.
 - Form reset also empties the message containers.
 - `$(form).data('unobtrusiveValidation').validate()` → `dv.validAsync(form)` (or `dv.valid(form)`, which doesn't wait for `[Remote]` answers).

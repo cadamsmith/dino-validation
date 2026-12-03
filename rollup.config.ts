@@ -45,13 +45,16 @@ const internalProperties = [
   'addedNoValidate',
   'asyncResults',
   'endRequest',
+  'equalToChecked',
   'eventManager',
   'finishRequest',
   'formSubmitted',
   'heldSubmitter',
   'holdSubmit',
+  'ignoreTest',
   'notifySettled',
   'pending',
+  'recheckEqualTo',
   'resumeSubmit',
   'retryFailedRequests',
   'reuseFailed',
@@ -70,6 +73,7 @@ const internalProperties = [
   'isElementInForm',
   'onFocusIn',
   'onFocusOut',
+  'onInvalidForm',
   'onKeyUp',
   'onSubmit',
   'shouldIgnoreElement',
@@ -77,6 +81,7 @@ const internalProperties = [
   'triggerInvalidForm',
   'validateCallback',
   // ObjectStore
+  '_defaults',
   '_store',
 ];
 

@@ -182,3 +182,47 @@ test('formatAndAdd, auto detect substitution string', async ({ page }) => {
 
   expect(result).toBe('at least 5, up to 10');
 });
+
+test('a parameter with $ patterns is inserted as it is', async ({ page }) => {
+  await page.goto('');
+
+  const message = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<form id="dollarForm"><input name="a" value="zzz"></form>',
+    );
+    const v = dv.validate('#dollarForm', {
+      rules: { a: { regex: "a$&b$'c$`d" } },
+      messages: { a: { regex: 'Must match {0}' } },
+    })!;
+    v.form();
+    return v.errorList[0]?.message;
+  });
+
+  expect(message).toBe("Must match a$&b$'c$`d");
+});
+
+test('a function message is called with the parameters and the element', async ({
+  page,
+}) => {
+  await page.goto('');
+
+  const message = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<form id="fnMsgForm"><input name="a" value="ab"></form>',
+    );
+    const v = dv.validate('#fnMsgForm', {
+      rules: { a: { minlength: 5 } },
+      messages: {
+        a: {
+          minLength: (p: number, el) => `need ${p} for ${el.name}`,
+        },
+      },
+    })!;
+    v.form();
+    return v.errorList[0]?.message;
+  });
+
+  expect(message).toBe('need 5 for a');
+});

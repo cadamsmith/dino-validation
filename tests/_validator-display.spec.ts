@@ -346,3 +346,33 @@ test('#1618: Errorlist containing more errors than it should', async ({
 
   expect(result).toEqual([2, 2]);
 });
+
+test('errorContainer shows and hides every matching element', async ({
+  page,
+}) => {
+  await page.goto('');
+
+  const result = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<div class="ecBox" style="display:none"></div><div class="ecBox" style="display:none"></div>
+       <form id="ecForm"><input name="a" id="ecA" required></form>`,
+    );
+    const v = dv.validate('#ecForm', { errorContainer: '.ecBox' })!;
+    const shown = () =>
+      Array.from(document.querySelectorAll<HTMLElement>('.ecBox')).map(
+        (b) => b.style.display !== 'none',
+      );
+
+    v.form();
+    const afterInvalid = shown();
+    (document.querySelector('#ecA') as HTMLInputElement).value = 'x';
+    v.form();
+    return { afterInvalid, afterValid: shown() };
+  });
+
+  expect(result).toEqual({
+    afterInvalid: [true, true],
+    afterValid: [false, false],
+  });
+});

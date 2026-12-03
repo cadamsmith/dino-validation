@@ -1,6 +1,6 @@
 import { format } from './helpers';
 import { Validator } from './validator';
-import { FormControlElement } from './types';
+import { FormControlElement, ValidationMessage } from './types';
 import { ObjectStore } from './objectStore';
 
 /**
@@ -42,15 +42,20 @@ export function getMessage(
   element: FormControlElement,
   rule: { method: string; parameters?: any },
   ignoreTitle: boolean,
-  customMessage?: string,
+  customMessage?: ValidationMessage,
 ): string {
-  let message: string = [
+  const message = [
     customMessage,
     customDataMessage(element, rule.method),
     (!ignoreTitle && element.title) || undefined,
-    store.get(rule.method),
+    store.get(rule.method) as ValidationMessage | undefined,
     `<strong>Warning: No message defined for ${element.name}</strong>`,
-  ].find((x) => x !== undefined) as string;
+  ].find((x) => x !== undefined)!;
+
+  // a function message is called with the parameters and the element
+  if (typeof message === 'function') {
+    return String(message.call(this, rule.parameters, element));
+  }
 
   const regex = /\$?\{(\d+)}/g;
 

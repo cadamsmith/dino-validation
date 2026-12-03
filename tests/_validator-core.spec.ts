@@ -661,3 +661,37 @@ test('validators do not share their messages', async ({ page }) => {
 
   expect(result).toBeUndefined();
 });
+
+test('a field named "id" does not break validation', async ({ page }) => {
+  await page.goto('');
+
+  const result = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<form id="idForm"><input name="id" value="1"><input name="username" required></form>
+       <input name="email" form="idForm" required>`,
+    );
+    const v = dv.validate('#idForm')!;
+    return { valid: v.form(), names: v.errorList.map((e) => e.element.name) };
+  });
+
+  expect(result).toEqual({ valid: false, names: ['username', 'email'] });
+});
+
+test('fields inside <fieldset disabled> are not validated', async ({
+  page,
+}) => {
+  await page.goto('');
+
+  const result = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<form id="fsForm"><input name="a" value="x" required>
+         <fieldset disabled><input name="later" required></fieldset></form>`,
+    );
+    const v = dv.validate('#fsForm')!;
+    return { valid: v.form(), elements: v.elements().map((e) => e.name) };
+  });
+
+  expect(result).toEqual({ valid: true, elements: ['a'] });
+});

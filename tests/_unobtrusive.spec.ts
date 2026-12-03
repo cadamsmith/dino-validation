@@ -68,6 +68,36 @@ test.describe('unobtrusive: parsing ASP.NET markup', () => {
     expect(result).toEqual({ password: 'Password', city: 'Address_City' });
   });
 
+  test('equalto whose other field is not in the form is dropped', async ({
+    page,
+  }) => {
+    await page.goto(PAGE);
+
+    const result = await page.evaluate(() => {
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        `<form id="missingOther">
+           <input name="Name" data-val="true" data-val-required="Name is required.">
+           <input name="Confirm" id="MissingConfirm" data-val="true"
+             data-val-equalto="must match" data-val-equalto-other="*.Missing"></form>`,
+      );
+      dv.unobtrusive.parse('#missingOther');
+      const v = dv.validate('#missingOther')!;
+      const { __dummy__, ...rules } = dv.rules('#MissingConfirm');
+      return {
+        rules,
+        valid: v.form(),
+        messages: v.errorList.map((e) => e.message),
+      };
+    });
+
+    expect(result).toEqual({
+      rules: {},
+      valid: false,
+      messages: ['Name is required.'],
+    });
+  });
+
   test('leaves forms without data-val alone', async ({ page }) => {
     await page.goto(PAGE);
 
@@ -173,6 +203,29 @@ test.describe('unobtrusive: validating', () => {
 });
 
 test.describe('unobtrusive: display', () => {
+  test('[Compare]: changing Password rechecks ConfirmPassword', async ({
+    page,
+  }) => {
+    await page.goto(PAGE);
+
+    const confirm = page.locator('#ConfirmPassword');
+    const container = page.locator('[data-valmsg-for="ConfirmPassword"]');
+
+    await page.fill('#Password', 'abc');
+    await confirm.fill('abc');
+    await confirm.blur();
+    await expect(container).toHaveClass('field-validation-valid');
+
+    await page.fill('#Password', 'abcd');
+    await page.locator('#Password').blur();
+    await expect(container).toHaveClass('field-validation-error');
+    await expect(confirm).toHaveClass(/input-validation-error/);
+
+    await confirm.fill('abcd');
+    await confirm.blur();
+    await expect(container).toHaveClass('field-validation-valid');
+  });
+
   test('shows field errors in data-valmsg-for containers', async ({ page }) => {
     await page.goto(PAGE);
     await page.click('button[type="submit"]');
@@ -326,6 +379,74 @@ test.describe('unobtrusive: display', () => {
 });
 
 test.describe('unobtrusive: API', () => {
+  test('classic scripts: forms are parsed before later DOMContentLoaded listeners', async ({
+    page,
+  }) => {
+    // the usual ASP.NET layout: script tags at the end of <body>, then page
+    // code that uses the validator on DOMContentLoaded (jQuery's $(fn))
+    await page.route('**/classic.html', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html><body>
+          <form id="f"><input name="A" data-val="true" data-val-required="A is required"></form>
+          <script src="/dist/dv.js"></script>
+          <script src="/dist/dv.unobtrusive.js"></script>
+          <script>
+            document.addEventListener('DOMContentLoaded', () => {
+              window.__errorClass = dv.validate('#f').settings.errorClass;
+            });
+          </script></body>`,
+      }),
+    );
+    await page.goto('/classic.html');
+
+    expect(await page.evaluate(() => (window as any).__errorClass)).toBe(
+      'input-validation-error',
+    );
+  });
+
+  test('parses in a later task, so code right after the script can add adapters', async ({
+    page,
+  }) => {
+    // the page is already loaded when the scripts are added: the old code
+    // parsed synchronously, before the adapter below was registered
+    await page.route('**/blank.html', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: '<!doctype html><body></body>',
+      }),
+    );
+    await page.goto('/blank.html');
+    const result = await page.evaluate(async () => {
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        `<form id="lateAdapter"><input type="checkbox" name="Terms" id="LateTerms"
+           data-val="true" data-val-mustbetrue="You must accept"></form>`,
+      );
+      const load = (src: string) =>
+        new Promise((resolve) => {
+          const script = document.createElement('script');
+          script.src = src;
+          script.onload = resolve;
+          document.head.appendChild(script);
+        });
+      await load('/dist/dv.js');
+      await load('/dist/dv.unobtrusive.js');
+      // right after the script, as a later deferred script would
+      dv.addMethod(
+        'mustbetrue',
+        ({ element }) => (element as HTMLInputElement).checked,
+        'x',
+      );
+      dv.unobtrusive.adapters.addBool('mustbetrue');
+
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      return Object.keys(dv.rules('#LateTerms'));
+    });
+
+    expect(result).toContain('mustbetrue');
+  });
+
   test('parse() picks up content added later, even after the validator exists', async ({
     page,
   }) => {
@@ -634,5 +755,78 @@ test.describe('unobtrusive: [Remote]', () => {
     await expect(container).toBeEmpty();
     await expect(container).toHaveClass('field-validation-valid');
     await expect(userName).not.toHaveClass(/input-validation-error/);
+  });
+});
+
+test('data-val-date uses a culture override of date', async ({ page }) => {
+  await page.goto(PAGE);
+
+  const result = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<form id="dateForm"><input name="D" id="DateD" data-val="true" data-val-date="Bad date"></form>`,
+    );
+    dv.unobtrusive.parse('#dateForm');
+    const input = document.querySelector('#DateD') as HTMLInputElement;
+    const check = (value: string) => {
+      input.value = value;
+      return dv.valid(input);
+    };
+
+    const before = [check('12/31/2020'), check('31/12/2020')];
+    const wasDefault = dv.methods.isDefault('date');
+    dv.localize({
+      date: ({ blank, value }) => blank || /^\d{2}\/\d{2}\/\d{4}$/.test(value),
+    });
+    return {
+      before,
+      wasDefault,
+      isDefault: dv.methods.isDefault('date'),
+      after: [check('31/12/2020'), check('2020-12-31')],
+    };
+  });
+
+  expect(result).toEqual({
+    before: [true, false],
+    wasDefault: true,
+    isDefault: false,
+    after: [true, false],
+  });
+});
+
+test('every data-valmsg-for container of a field is updated', async ({
+  page,
+}) => {
+  await page.goto(PAGE);
+
+  const result = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<form id="twoContainers">
+         <input name="T" id="TwoT" data-val="true" data-val-required="T is required">
+         <span id="c1" class="field-validation-valid" data-valmsg-for="T" data-valmsg-replace="true"></span>
+         <span id="c2" class="field-validation-valid" data-valmsg-for="T" data-valmsg-replace="true"></span>
+       </form>`,
+    );
+    dv.unobtrusive.parse('#twoContainers');
+    const state = () =>
+      ['#c1', '#c2'].map((id) => {
+        const c = document.querySelector(id)!;
+        return `${c.className}: ${c.textContent}`;
+      });
+
+    dv.valid('#twoContainers');
+    const invalid = state();
+    (document.querySelector('#TwoT') as HTMLInputElement).value = 'x';
+    dv.valid('#twoContainers');
+    return { invalid, valid: state() };
+  });
+
+  expect(result).toEqual({
+    invalid: [
+      'field-validation-error: T is required',
+      'field-validation-error: T is required',
+    ],
+    valid: ['field-validation-valid: ', 'field-validation-valid: '],
   });
 });

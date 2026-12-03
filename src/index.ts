@@ -212,7 +212,9 @@ export function addMethod(
     return;
   }
   if (methods.get(name)) {
-    console.warn(`Invalid method name: ${name} already exists.`);
+    console.warn(
+      `Invalid method name: ${name} already exists. To replace it (e.g. for a culture), use dv.localize({ ${name}: … }).`,
+    );
     return;
   }
 

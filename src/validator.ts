@@ -1,10 +1,12 @@
 import {
+  depend,
   elementValue,
   escapeCssMeta,
   findByName,
   getValueLength,
   hideElement,
   idOrName,
+  ignoreMatcher,
   isBlankElement,
   isCheckableElement,
   isVisible,
@@ -19,6 +21,7 @@ import { FormEventManager } from './eventManager';
 import {
   FormControlElement,
   ValidationError,
+  ValidationMessage,
   ValidationRuleset,
   ValidatorSettings,
 } from './types';
@@ -49,11 +52,35 @@ function asyncKey(values: string[], param: unknown): string {
 }
 import { ValidatorDefaults } from './defaults';
 
+/**
+ * Methods that, like jQuery's, pass a blank field as "optional" (jQuery's
+ * "dependency-mismatch"). When one is a blank field's only rule, the field is
+ * neutral: neither an error nor a success.
+ */
+const OPTIONAL_METHODS = new Set([
+  'minlength',
+  'maxlength',
+  'rangelength',
+  'min',
+  'max',
+  'range',
+  'email',
+  'url',
+  'date',
+  'unobtrusivedate',
+  'number',
+  'digits',
+  'creditcard',
+  'extension',
+  'remote',
+]);
+
 export class Validator {
   currentForm: HTMLFormElement;
   errorContext!: HTMLElement;
   submitted: Record<string, string> = {};
-  invalid: Record<string, string> = {};
+  /** fields validated so far: their message, or false when valid */
+  invalid: Record<string, string | false> = {};
   successList: FormControlElement[] = [];
   errorList: ValidationError[] = [];
   errorMap: Record<string, string> = {};
@@ -94,6 +121,15 @@ export class Validator {
   /** while > 0, cached failed requests are reused instead of retried */
   private reuseFailed = 0;
 
+  /** the ignore setting, and the test built from it */
+  private ignoreTest?: [
+    ValidatorSettings['ignore'],
+    (el: HTMLElement) => boolean,
+  ];
+
+  /** fields whose equalto rule has run: rechecked when the other field blurs */
+  private equalToChecked = new Set<string>();
+
   /** callbacks waiting for pendingRequest to reach 0 */
   private settleWaiters: (() => void)[] = [];
 
@@ -126,7 +162,6 @@ export class Validator {
       'highlight',
       'unhighlight',
       'errorPlacement',
-      'invalidHandler',
       'submitHandler',
     ].forEach((key) => {
       const setting = this.settings[key as keyof ValidatorSettings];
@@ -134,6 +169,13 @@ export class Validator {
         (this.settings as any)[key] = setting.bind(this);
       }
     });
+
+    // like jQuery: invalidHandler(event, validator)
+    const invalidHandler = this.settings.invalidHandler;
+    if (invalidHandler) {
+      this.settings.invalidHandler = (event) =>
+        invalidHandler.call(this, event, this);
+    }
 
     // give each validator its own messages map, so setRules() never writes
     // into the shared defaults or the caller's options object
@@ -146,7 +188,7 @@ export class Validator {
 
         // Only transform if it's an object (not a string)
         if (typeof messages === 'object' && messages !== null) {
-          const normalizedMessages: Record<string, string> = {};
+          const normalizedMessages: Record<string, ValidationMessage> = {};
 
           Object.keys(messages).forEach((methodName) => {
             normalizedMessages[methodName.toLowerCase()] =
@@ -177,9 +219,13 @@ export class Validator {
     }
     this.errorContext = this.labelContainer || this.currentForm;
 
+    // every element errorContainer matches is shown and hidden; error labels
+    // only go in the first element errorLabelContainer matches
     const containers = [this.labelContainer];
     if (this.settings.errorContainer) {
-      containers.push(document.querySelector(this.settings.errorContainer));
+      containers.push(
+        ...document.querySelectorAll<HTMLElement>(this.settings.errorContainer),
+      );
     }
     this.containers = containers.filter(Boolean) as HTMLElement[];
 
@@ -187,6 +233,15 @@ export class Validator {
     Object.entries(this.settings.rules).forEach(([key, value]) => {
       this.rules[key] = normalizeRule(value);
     });
+
+    // like jQuery's equalTo: leaving the other field rechecks this one
+    const onfocusout = this.settings.onfocusout;
+    if (onfocusout) {
+      this.settings.onfocusout = (element, event) => {
+        onfocusout(element, event);
+        this.recheckEqualTo(element);
+      };
+    }
 
     this.eventManager = new FormEventManager(
       this.currentForm,
@@ -215,7 +270,7 @@ export class Validator {
   setRules(
     name: string,
     rules: ValidationRuleset | string | null,
-    messages?: Record<string, string> | string,
+    messages?: Record<string, ValidationMessage> | string,
   ): void {
     if (rules === null) {
       delete this.rules[name];
@@ -288,11 +343,9 @@ export class Validator {
     this.currentElements = [target];
 
     const result = this.check(target);
-    if (result) {
-      delete this.invalid[element.name];
-    } else {
-      this.invalid[target.name] = 'Invalid';
-    }
+    // keep valid fields as false (not deleted): onkeyup revalidates every
+    // field that has been validated once, as jQuery does
+    this.invalid[target.name] = result ? false : 'Invalid';
 
     if (!this.numberOfInvalids()) {
       this.toHide.push(...this.containers);
@@ -335,8 +388,9 @@ export class Validator {
     const rulesCache: Record<string, boolean> = {};
 
     const selector = 'input, select, textarea';
+    // :disabled also matches fields inside <fieldset disabled>
     const notSelector =
-      'input[type="submit"], [type="reset"], [type="image"], [disabled]';
+      'input[type="submit"], [type="reset"], [type="image"], :disabled';
 
     const elements = (
       Array.from(this.currentForm.querySelectorAll(selector)) as HTMLElement[]
@@ -344,7 +398,8 @@ export class Validator {
       (el) => !el.matches(notSelector) && !this.shouldIgnore(el),
     ) as FormControlElement[];
 
-    const formId = this.currentForm.id;
+    // getAttribute: a field named "id" shadows form.id
+    const formId = this.currentForm.getAttribute('id');
     if (formId) {
       const escapedId = escapeCssMeta(formId);
 
@@ -427,8 +482,13 @@ export class Validator {
       this.abortRequest(element);
     }
 
+    // a lone rule that doesn't apply (blank optional field, or required
+    // whose condition is false) leaves the field neutral: no success
+    const ruleCount = Object.keys(rules).length;
+    let neutral = false;
+
     for (const method in rules) {
-      const rule = { method, parameters: rules[method]! };
+      const rule = { method, parameters: rules[method] };
 
       const methodFunc = methodStore.get(method);
       if (!methodFunc) {
@@ -442,8 +502,21 @@ export class Validator {
         if (cached.result === true) {
           continue;
         }
-        this.formatAndAdd(element, rule, cached.result ?? undefined);
+        // like jQuery, remote's own message is formatted with the value
+        // ("'{0}' is already taken"), not with the request options
+        this.formatAndAdd(
+          element,
+          rule,
+          cached.result ??
+            (method === 'remote'
+              ? this.getMessage(element, { method, parameters: value })
+              : undefined),
+        );
         return false;
+      }
+
+      if (method === 'equalto') {
+        this.equalToChecked.add(element.name);
       }
 
       if (this.pending[element.name]?.method !== method) {
@@ -463,6 +536,11 @@ export class Validator {
             this.formatAndAdd(element, rule);
             return false;
           }
+          neutral =
+            ruleCount === 1 &&
+            (method === 'required'
+              ? !depend(rule.parameters, element)
+              : blank && OPTIONAL_METHODS.has(method));
           continue;
         }
 
@@ -481,10 +559,34 @@ export class Validator {
       return true;
     }
 
-    if (objectLength(rules)) {
+    if (!neutral && objectLength(rules)) {
       this.successList.push(element);
     }
     return true;
+  }
+
+  /**
+   * Validates again the fields whose equalto rule points at the element
+   * (and has run before), e.g. ConfirmPassword when Password changes.
+   */
+  private recheckEqualTo(element: FormControlElement): void {
+    this.equalToChecked.forEach((name) => {
+      const field = findByName(this.currentForm, name)[0];
+      if (!field || field === element) {
+        return;
+      }
+      const param = getRules(field, this.rules)['equalto'];
+      let target: Element | null = null;
+      try {
+        target =
+          param instanceof Element ? param : document.querySelector(param);
+      } catch {
+        // not a selector: the equalto rule itself reports it
+      }
+      if (target === element) {
+        this.element(field);
+      }
+    });
   }
 
   /**
@@ -928,6 +1030,7 @@ export class Validator {
 
     this.invalid = {};
     this.submitted = {};
+    this.equalToChecked.clear();
     this.prepareForm();
     this.hideErrors();
 
@@ -966,14 +1069,14 @@ export class Validator {
    * @return true if the element should be skipped, false otherwise
    */
   shouldIgnore(element: HTMLElement): boolean {
-    if (!this.settings.ignore) {
-      return false;
+    // built again only when the setting changes
+    if (!this.ignoreTest || this.ignoreTest[0] !== this.settings.ignore) {
+      this.ignoreTest = [
+        this.settings.ignore,
+        ignoreMatcher(this.settings.ignore),
+      ];
     }
-    if (this.settings.ignore === ':hidden') {
-      return !isVisible(element);
-    }
-
-    return element.matches(this.settings.ignore);
+    return this.ignoreTest[1](element);
   }
 
   getMessage(
@@ -984,7 +1087,7 @@ export class Validator {
       rule = { method: rule };
     }
 
-    let customMessage: string | undefined;
+    let customMessage: ValidationMessage | undefined;
     const msgSettings = this.settings.messages[element.name];
     if (msgSettings && typeof msgSettings === 'string') {
       customMessage = msgSettings;

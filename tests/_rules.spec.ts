@@ -743,3 +743,77 @@ test('Required rule should not take precedence over number & digits rules', asyn
   // Should get digits validation error, not required error
   expect(digitsResult).toBe(expectedDigits);
 });
+
+test('conditional rules: depends, function and selector parameters', async ({
+  page,
+}) => {
+  await page.goto('');
+
+  const result = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<form id="condForm"><input type="checkbox" id="condChk">
+         <input name="a"><input name="b"><input name="c"><input name="d" value="ab"></form>`,
+    );
+    const chk = document.querySelector('#condChk') as HTMLInputElement;
+    const v = dv.validate('#condForm', {
+      rules: {
+        a: { required: { depends: () => chk.checked } },
+        b: { required: () => chk.checked },
+        c: { required: '#condChk:checked' },
+        d: { minlength: { param: 3, depends: '#condChk:checked' } },
+      },
+    })!;
+    const invalid = () => {
+      v.form();
+      return v.errorList.map((e) => e.element.name);
+    };
+
+    const unchecked = invalid();
+    const rulesD = dv.rules('#condForm [name=d]');
+    chk.checked = true;
+    return { unchecked, rulesD, checked: invalid() };
+  });
+
+  expect(result).toEqual({
+    unchecked: [],
+    rulesD: {},
+    checked: ['a', 'b', 'c', 'd'],
+  });
+});
+
+test('required comes first and remote last', async ({ page }) => {
+  await page.goto('');
+
+  const order = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<form id="orderForm"><input name="u" id="orderU"></form>',
+    );
+    dv.validate('#orderForm', {
+      rules: { u: { remote: '/remote', minlength: 5, required: true } },
+    });
+    return Object.keys(dv.rules('#orderU'));
+  });
+
+  expect(order).toEqual(['required', 'minlength', 'remote']);
+});
+
+test('rules with a null or undefined parameter are dropped', async ({
+  page,
+}) => {
+  await page.goto('');
+
+  const result = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<form id="nullForm"><input name="n" id="nullN"><input name="r" required></form>',
+    );
+    const v = dv.validate('#nullForm', {
+      rules: { n: { equalto: null, minlength: undefined, required: true } },
+    })!;
+    return { rules: dv.rules('#nullN'), valid: v.form(), size: v.size() };
+  });
+
+  expect(result).toEqual({ rules: { required: true }, valid: false, size: 2 });
+});

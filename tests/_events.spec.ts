@@ -413,3 +413,83 @@ test('calling blur on ignored element', async ({ page }) => {
 
   expect(result).toBe(false);
 });
+
+test('an <input> without a type is validated on keyup and blur', async ({
+  page,
+}) => {
+  await page.goto('');
+
+  const result = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<form id="untyped"><input name="u" id="u" required></form>',
+    );
+    const v = dv.validate('#untyped')!;
+    const input = document.querySelector('#u') as HTMLInputElement;
+    const fire = (type: string) =>
+      input.dispatchEvent(new Event(type, { bubbles: true }));
+
+    const results: (boolean | number)[] = [v.form()];
+    input.value = 'abc';
+    fire('keyup');
+    results.push(v.size());
+    input.value = '';
+    fire('focusout');
+    results.push(v.size());
+    return results;
+  });
+
+  expect(result).toEqual([false, 0, 1]);
+});
+
+test('a field validated on blur is revalidated on keyup (jQuery #1508)', async ({
+  page,
+}) => {
+  await page.goto('');
+  await page.evaluate(() => {
+    (document.querySelector('#box2') as HTMLInputElement).value = 'something';
+    dv.validate('#testForm23', {
+      rules: { box1: { required: true }, box2: { required: true } },
+    });
+  });
+
+  const box1 = page.locator('#box1');
+  await box1.click();
+  await page.keyboard.type('something');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.press('Backspace');
+
+  await expect(box1).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#box1-error')).toHaveText(
+    'This field is required.',
+  );
+});
+
+test('equalto: leaving the other field rechecks the field', async ({
+  page,
+}) => {
+  await page.goto('');
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<form id="eqForm"><input name="pw" id="eqPw"><input name="pw2" id="eqPw2">
+         <input name="other" id="eqOther"></form>`,
+    );
+    dv.validate('#eqForm', { rules: { pw2: { equalto: '#eqPw' } } });
+  });
+
+  // not checked yet: leaving pw doesn't validate pw2
+  await page.fill('#eqPw', 'a');
+  await page.locator('#eqPw').blur();
+  await expect(page.locator('#eqPw2')).not.toHaveAttribute('aria-invalid');
+
+  await page.fill('#eqPw2', 'a');
+  await page.locator('#eqPw2').blur();
+  await expect(page.locator('#eqPw2')).toHaveAttribute('aria-invalid', 'false');
+
+  await page.fill('#eqPw', 'ab');
+  await page.locator('#eqPw').blur();
+  await expect(page.locator('#eqPw2')).toHaveAttribute('aria-invalid', 'true');
+});

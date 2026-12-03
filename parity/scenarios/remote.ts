@@ -81,7 +81,6 @@ export const remote: Scenario[] = [
   // ---------- known divergences ----------
   {
     name: '[Remote] message with {0} is formatted with the value',
-    issue: 70,
     unobtrusive: true,
     remoteResponse: false,
     // jQuery sets aria-invalid="false" on this invalid field; dino-validation says "true"

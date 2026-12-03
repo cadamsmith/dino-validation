@@ -24,7 +24,6 @@ export const core: Scenario[] = [
   // ---------- known divergences ----------
   {
     name: 'conditional rule: required { depends: fn }',
-    issue: 60,
     body: `<form id="f" action="/submit" method="post"><input name="a" id="a"><input type="checkbox" id="chk">${go}</form>`,
     ...validate(
       `{ rules: { a: { required: { depends: () => document.querySelector('#chk').checked } } } }`,
@@ -33,7 +32,6 @@ export const core: Scenario[] = [
   },
   {
     name: 'conditional rule: required: function',
-    issue: 60,
     body: `<form id="f" action="/submit" method="post"><input name="a" id="a"><input type="checkbox" id="chk">${go}</form>`,
     ...validate(
       `{ rules: { a: { required: () => document.querySelector('#chk').checked } } }`,
@@ -42,14 +40,12 @@ export const core: Scenario[] = [
   },
   {
     name: 'conditional rule: required: "#chk:checked"',
-    issue: 60,
     body: `<form id="f" action="/submit" method="post"><input name="a" id="a"><input type="checkbox" id="chk">${go}</form>`,
     ...validate(`{ rules: { a: { required: '#chk:checked' } } }`),
     act: click('#go'),
   },
   {
     name: 'remote listed before minlength runs last',
-    issue: 60,
     body: `<form id="f" action="/submit" method="post"><input name="u" id="u">${go}</form>`,
     ...validate(`{ rules: { u: { remote: '/remote', minlength: 5 } } }`),
     act: async (page) => {
@@ -59,7 +55,6 @@ export const core: Scenario[] = [
   },
   {
     name: 'destroy() then validate() again: only the new invalidHandler runs',
-    issue: 67,
     body: `<form id="f" action="/submit" method="post"><input name="a" id="a" required>${go}</form>`,
     jq: `window.__out = []; $('#f').validate({ invalidHandler() { __out.push('old'); } }).destroy(); $('#f').validate({ invalidHandler() { __out.push('new'); } });`,
     dv: `window.__out = []; dv.validate('#f', { invalidHandler() { __out.push('old'); } }).destroy(); dv.validate('#f', { invalidHandler() { __out.push('new'); } });`,
@@ -67,7 +62,6 @@ export const core: Scenario[] = [
   },
   {
     name: 'message {0} with a parameter containing $&',
-    issue: 67,
     body: `<form id="f" action="/submit" method="post"><input name="a" id="a" value="zzz">${go}</form>`,
     // jQuery's regex method comes from unobtrusive: add a minimal one
     ...validate(
@@ -78,7 +72,6 @@ export const core: Scenario[] = [
   },
   {
     name: 'blank optional field with a single rule: success not called',
-    issue: 67,
     body: `<form id="f" action="/submit" method="post"><input name="a" id="a"><input name="b" id="b" required>${go}</form>`,
     jq: `window.__out = []; $('#f').validate({ rules: { a: { email: true } }, success(l, el) { __out.push($(el).attr('name')); } });`,
     dv: `window.__out = []; dv.validate('#f', { rules: { a: { email: true } }, success(l, el) { __out.push(el.name); } });`,
@@ -86,7 +79,6 @@ export const core: Scenario[] = [
   },
   {
     name: 'form with an input named "id"',
-    issue: 68,
     body: `<form id="f" action="/submit" method="post"><input name="id" value="1"><input name="username" id="username" required>${go}</form>
       <input name="email" id="email" form="f" required>`,
     ...validate(`{}`),
@@ -94,7 +86,6 @@ export const core: Scenario[] = [
   },
   {
     name: '#1508: a field validated on blur is revalidated on keyup',
-    issue: 69,
     body: `<form id="f" action="/submit" method="post"><input name="box1" id="box1"><input name="box2" id="box2" value="something">${go}</form>`,
     ...validate(
       `{ rules: { box1: { required: true }, box2: { required: true } } }`,
@@ -110,7 +101,6 @@ export const core: Scenario[] = [
   },
   {
     name: 'message given as a function(params, element)',
-    issue: 70,
     body: `<form id="f" action="/submit" method="post"><input name="a" id="a" value="ab">${go}</form>`,
     ...validate(
       `{ rules: { a: { minlength: 5 } }, messages: { a: { minlength: (p, el) => 'need ' + p + ' for ' + el.name } } }`,
@@ -119,7 +109,6 @@ export const core: Scenario[] = [
   },
   {
     name: 'errorContainer selector matching two elements',
-    issue: 71,
     body: `<div class="box" style="display:none">errors!</div><div class="box" style="display:none">errors!</div>
       <form id="f" action="/submit" method="post"><input name="a" id="a" required>${go}</form>`,
     ...validate(`{ errorContainer: '.box' }`),

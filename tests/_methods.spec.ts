@@ -381,6 +381,9 @@ test('creditcard', async ({ page }) => {
 
     { blank: false, value: '41111', expected: false },
     { blank: false, value: 'asdf', expected: false },
+    // only digits, spaces and dashes
+    { blank: false, value: '4111 1111 1111 1111x', expected: false },
+    { blank: false, value: '4111.1111.1111.1111', expected: false },
   ]);
 
   results.forEach((r) => expect(r).toBe(true));
