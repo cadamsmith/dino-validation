@@ -45,6 +45,21 @@ dv.validate('#myForm', {
 });
 ```
 
+### pendingClass
+
+**Type:** `string`
+**Default:** `'pending'`
+
+CSS class applied to a field while an async validation (such as [`remote`](methods.md#remote)) is running for it, e.g. to show a spinner. Set to `''` to add no class.
+
+**Example:**
+
+```javascript
+dv.validate('#myForm', {
+  pendingClass: 'is-checking',
+});
+```
+
 ### errorElement
 
 **Type:** `string`

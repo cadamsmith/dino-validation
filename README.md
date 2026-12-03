@@ -14,12 +14,13 @@ This library is a partial port of the [jQuery Validation Plugin](https://github.
 
 ## features
 
-- **17 built-in validation methods** - required, email, URL, number, date, minlength, and more
+- **18 built-in validation methods** - required, email, URL, number, date, minlength, and more
 - **Significantly smaller than jQuery Validation** - Pure vanilla JavaScript with zero dependencies
 - **Declarative or programmatic API** - Define rules in HTML attributes or JavaScript
 - **Zero dependencies** - No jQuery required, works everywhere
 - **Modern ES6+** - ESM and UMD builds for all environments
 - **Localization support** - Customize error messages/methods for any locale
+- **Async validation** - Server-side checks with `remote` (or your own async methods), with submits held until the answer arrives
 - **ASP.NET unobtrusive validation** - Drop-in replacement for `jquery.validate.unobtrusive.js`: reads the `data-val-*` attributes from your DataAnnotations
 
 ## examples
@@ -214,7 +215,7 @@ if (dv.valid(emailInput)) {
   Core API methods (`dv.validate`, `dv.valid`, `dv.rules`, etc.)
 
 - ✅ **[[built-in validation methods]](docs/methods.md)**
-  Complete list of all 17 validation methods
+  Complete list of all 18 validation methods
 
 - ⚙️ **[[configuration]](docs/configuration.md)**
   Configuration options
@@ -247,7 +248,6 @@ The following features are planned for future releases:
 - **Additional validation methods** - Port community-contributed validation methods from jQuery Validation's `additional-methods.js` dist file
 - **Normalizer support** - Ability to transform/normalize field values before validation (e.g., trim whitespace, convert to lowercase)
 - **Documentation site** - Dedicated documentation website with interactive examples and improved navigation
-- **Remote validation** - Async server-side checks for the `remote` rule and ASP.NET's `[Remote]` attribute
 
 ## contributing
 

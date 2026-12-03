@@ -52,7 +52,9 @@ dv.addMethod(
 All the built-in validation methods are the same as jquery-validation, except for the following differences:
 
 - `date` method was not included, `dateISO` method renamed to `date`
-- `step` and `remote` methods were not included
+- `step` method was not included
+- `remote` uses `fetch` instead of `$.ajax`: the parameter is a URL or `{ url, type, data, headers }` (other `$.ajax` options are not supported), and the server's answer is cached per field until the value changes. See [`remote`](methods.md#remote)
+- async methods return a promise instead of `"pending"`; a pending field is not marked valid, and `dv.validAsync()` waits for the answer. See [async methods](custom-methods.md#async-methods)
 - additional methods moved to built-in methods: `creditcard`, `regex`, `nonalphamin`, `extension`
 
 **4. Missing Options**

@@ -11,6 +11,7 @@ export const ValidatorDefaults: ValidatorSettings = {
   ignore: ':hidden',
   errorClass: 'error',
   validClass: 'valid',
+  pendingClass: 'pending',
   errorElement: 'label',
   wrapper: null,
   errorLabelContainer: null,

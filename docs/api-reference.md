@@ -90,6 +90,30 @@ if (dv.valid(emailInput)) {
 document.getElementById('submitBtn').disabled = !dv.valid('#myForm');
 ```
 
+## dv.validAsync(selector)
+
+Like `dv.valid`, but waits for [async validations](custom-methods.md#async-methods) (such as `remote`) to finish, and resolves with the final result.
+
+**Parameters:**
+
+- `selector` (string | HTMLElement | HTMLElement[]): form or field(s), as in `dv.valid`
+
+**Returns:** `Promise<boolean>`
+
+**Example:**
+
+```javascript
+saveDraftButton.addEventListener('click', async () => {
+  if (await dv.validAsync('#signupForm')) {
+    await saveDraft();
+  }
+});
+```
+
+## validator.settled()
+
+Returns a promise that resolves once no async validations are running for the form. `validator.pendingRequest` is the number still running.
+
 ## dv.rules(selector)
 
 Gets the validation rules for an element, merging rules from all sources (HTML attributes, data attributes, CSS classes, and programmatic rules).
