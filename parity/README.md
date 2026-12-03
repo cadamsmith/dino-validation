@@ -1,4 +1,4 @@
-# parity suite (temporary)
+# parity suite
 
 Checks that dino-validation behaves like **jquery-validation 1.22.1 + jquery.validate.unobtrusive 4.0.0**, so ASP.NET apps can switch with as few surprises as possible.
 
@@ -42,9 +42,3 @@ Documented differences (`docs/jqv-migration.md`, `docs/unobtrusive.md`) have no 
 ## adding a scenario
 
 Add it to `scenarios/unobtrusive.ts`, `core.ts` or `remote.ts`. The harness is in `harness.ts`: it serves the page from a fake origin through `page.route()`, and the reference libraries come from the `jquery`, `jquery-validation` and `jquery-validation-unobtrusive` devDependencies.
-
-## removing the suite
-
-1. Delete `parity/`.
-2. Remove the `test:parity` script and the `jquery`, `jquery-validation` and `jquery-validation-unobtrusive` devDependencies from `package.json`.
-3. Remove the `parity` job, and its entry in `ci-passed`, from `.github/workflows/ci.yml`.

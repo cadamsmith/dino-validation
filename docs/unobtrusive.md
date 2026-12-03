@@ -18,8 +18,8 @@ In `Views/Shared/_ValidationScriptsPartial.cshtml` (or `Pages/Shared/…`), repl
 with:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/dino-validation@VERSION/dist/dv.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/dino-validation@VERSION/dist/dv.unobtrusive.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dino-validation@1/dist/dv.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dino-validation@1/dist/dv.unobtrusive.min.js"></script>
 ```
 
 That's all: forms are parsed when the DOM is ready, just as before. If nothing else on your site uses jQuery, you can also remove it from `_Layout.cshtml`.
