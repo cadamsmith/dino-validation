@@ -492,7 +492,12 @@ export class Validator {
 
       const methodFunc = methodStore.get(method);
       if (!methodFunc) {
-        console.warn(`Validation method "${method}" not found. Skipping.`);
+        // console.error, not warn: the .min.js builds drop console.warn, and
+        // a skipped rule must not go unnoticed (a typo, or a jQuery method
+        // dino-validation doesn't have)
+        console.error(
+          `dv: validation method "${method}" not found, skipping it`,
+        );
         continue;
       }
 
