@@ -172,13 +172,13 @@ validator.setRules(
 
 ## dv.addMethod(name, method, message, addAsClassRule)
 
-Adds a custom validation method that can be used in validation rules.
+Adds a custom validation method that can be used in validation rules. As with jQuery's `$.validator.addMethod`, a method that already exists is replaced, for example `number` or `date` for a culture.
 
 **Parameters:**
 
 - `name` (string): Name of the validation method
 - `method` (function): Validation function that returns `true` if valid
-- `message` (string): Default error message
+- `message` (string, optional): Default error message. When omitted, a replaced method keeps its message.
 - `addAsClassRule` (boolean, optional): Whether to allow using this method as a CSS class. Defaults to `false`. Set to `true` for methods that do not require a parameter.
 
 See [Custom Validation Methods](custom-methods.md) for detailed function signature, parameters, and examples.

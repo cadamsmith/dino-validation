@@ -6,15 +6,14 @@ The API is intentionally similar to minimize the learning curve.
 
 ## api method mapping
 
-| jQuery Validation                                      | dino-validation                  | Notes                                                                  |
-| ------------------------------------------------------ | -------------------------------- | ---------------------------------------------------------------------- |
-| `$('#form').validate(options)`                         | `dv.validate('#form', options)`  | Returns Validator instance                                             |
-| `$('#form').valid()`                                   | `dv.valid('#form')`              | Returns boolean                                                        |
-| `$('#field').valid()`                                  | `dv.valid('#field')`             | Returns boolean                                                        |
-| `$.validator.addMethod(...)`                           | `dv.addMethod(...)`              | Add custom validators                                                  |
-| `$('#field').rules('add', …)`                          | `validator.setRules(name, …)`    | Replaces the field's rules                                             |
-| `$('#field').rules('remove')`                          | `validator.setRules(name, null)` | Removes all of the field's rules; to remove some, set the ones to keep |
-| `$.validator.addMethod(name, …)` on an existing method | `dv.localize({ name: fn })`      | `dv.addMethod` doesn't replace an existing method                      |
+| jQuery Validation              | dino-validation                  | Notes                                                                  |
+| ------------------------------ | -------------------------------- | ---------------------------------------------------------------------- |
+| `$('#form').validate(options)` | `dv.validate('#form', options)`  | Returns Validator instance                                             |
+| `$('#form').valid()`           | `dv.valid('#form')`              | Returns boolean                                                        |
+| `$('#field').valid()`          | `dv.valid('#field')`             | Returns boolean                                                        |
+| `$.validator.addMethod(...)`   | `dv.addMethod(...)`              | Add custom validators                                                  |
+| `$('#field').rules('add', …)`  | `validator.setRules(name, …)`    | Replaces the field's rules                                             |
+| `$('#field').rules('remove')`  | `validator.setRules(name, null)` | Removes all of the field's rules; to remove some, set the ones to keep |
 
 ## key differences
 

@@ -284,7 +284,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: 'overriding number with addMethod (culture fix)',
-    issue: 66,
     unobtrusive: true,
     body: `<form action="/submit" method="post"><input type="text" name="Price" id="Price" data-val="true" data-val-number="Bad number">${valmsg('Price')}${go}</form>`,
     jq: `$.validator.addMethod('number', function (v, el) { return this.optional(el) || /^-?\\d+(,\\d+)?$/.test(v); });`,

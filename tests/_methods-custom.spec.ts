@@ -72,3 +72,51 @@ test('addMethod2', async ({ page }) => {
 
   expect(result).toEqual([true, 0, false, true]);
 });
+
+test('addMethod replaces an existing method, as jQuery does', async ({
+  page,
+}) => {
+  await page.goto('');
+
+  const result = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<form id="overrideForm"><input name="price" id="overridePrice" value="1,5"></form>',
+    );
+    const v = dv.validate('#overrideForm', {
+      rules: { price: { number: true } },
+    })!;
+    const before = v.form();
+
+    // a culture fix: decimal comma, no message (keeps the existing one)
+    dv.addMethod(
+      'number',
+      ({ blank, value }) => blank || /^-?\d+(,\d+)?$/.test(value),
+    );
+    const after = v.form();
+
+    const input = document.querySelector('#overridePrice') as HTMLInputElement;
+    input.value = '1.5';
+    v.form();
+    const message = v.errorList[0]?.message;
+
+    dv.addMethod('number', () => false, 'Custom number message');
+    v.form();
+
+    return {
+      before,
+      after,
+      message,
+      isDefault: dv.methods.isDefault('number'),
+      newMessage: v.errorList[0]?.message,
+    };
+  });
+
+  expect(result).toEqual({
+    before: false,
+    after: true,
+    message: 'Please enter a valid number.',
+    isDefault: false,
+    newMessage: 'Custom number message',
+  });
+});

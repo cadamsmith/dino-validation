@@ -178,13 +178,15 @@ export function rules(selector: string | HTMLElement): ValidationRuleset {
 }
 
 /**
- * Adds a custom validation method.
+ * Adds a custom validation method, or replaces an existing one (as jQuery's
+ * `$.validator.addMethod` does, e.g. `number` for a culture).
  * The method can be used in validation rules by its name.
  *
  * @param name - Name of the validation method
  * @param method - Validation function that returns true if valid
- * @param message - Default error message for this validation method
- * @param addAsClassRule - Whether to allow using this method as a CSS class (default: true). Set to false for methods that require a param.
+ * @param message - Default error message for this validation method; when
+ *   omitted, an existing method keeps its message
+ * @param addAsClassRule - Whether to allow using this method as a CSS class (default: false). Set to true for methods that take no param.
  * @example
  * // Add a custom phone validation method
  * dv.addMethod('phone', function(blank, value, element) {
@@ -201,7 +203,7 @@ export function rules(selector: string | HTMLElement): ValidationRuleset {
 export function addMethod(
   name: string,
   method: ValidationMethod,
-  message: string,
+  message?: string,
   addAsClassRule: boolean = false,
 ) {
   name = name.trim().toLowerCase();
@@ -211,15 +213,10 @@ export function addMethod(
     );
     return;
   }
-  if (methods.get(name)) {
-    console.warn(
-      `Invalid method name: ${name} already exists. To replace it (e.g. for a culture), use dv.localize({ ${name}: … }).`,
-    );
-    return;
-  }
-
   methods.set(name, method);
-  messages.set(name, message);
+  if (message !== undefined) {
+    messages.set(name, message);
+  }
   if (addAsClassRule) {
     addClassRule(name);
   }
