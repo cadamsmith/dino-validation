@@ -21,6 +21,7 @@ export const store = new ObjectStore<ValidationMethod>({
   regex,
   nonalphamin: nonAlphaMin,
   creditcard: creditCard,
+  extension,
 });
 
 /**
@@ -166,8 +167,9 @@ function digits({ blank, value }: ValidationMethodInput): boolean {
  * @return true if values match
  */
 function equalTo({ value, param }: ValidationMethodInput): boolean {
-  const target = document.querySelector(param);
-  return value === target.value;
+  const target =
+    param instanceof Element ? param : document.querySelector(param);
+  return !!target && value === (target as HTMLInputElement).value;
 }
 
 /**
@@ -232,4 +234,39 @@ function creditCard({ blank, value }: ValidationMethodInput): boolean {
   }
 
   return nCheck % 10 === 0;
+}
+
+/**
+ * Validates that the field value (a file name) ends with one of the allowed extensions.
+ * Extensions are separated by commas or pipes, with or without a leading dot
+ * (e.g. "png,jpg", ".png,.jpg" or "png|jpe?g"). Defaults to common image types.
+ * For file inputs, every selected file is checked.
+ * @return true if blank or every file name has an allowed extension
+ */
+function extension({
+  blank,
+  value,
+  element,
+  param,
+}: ValidationMethodInput): boolean {
+  if (blank) {
+    return true;
+  }
+
+  const allowed =
+    typeof param === 'string' && param.trim() !== ''
+      ? param
+          .split(/[,|]/)
+          .map((ext) => ext.trim().replace(/^\./, ''))
+          .filter(Boolean)
+          .join('|')
+      : 'png|jpe?g|gif';
+  const re = new RegExp(`\\.(?:${allowed})$`, 'i');
+
+  const files = element.files;
+  if (files && files.length) {
+    return Array.from(files).every((file) => re.test(file.name));
+  }
+
+  return re.test(value);
 }

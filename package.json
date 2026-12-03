@@ -23,6 +23,12 @@
       "import": "./dist/dv.esm.js",
       "require": "./dist/dv.js",
       "default": "./dist/dv.esm.js"
+    },
+    "./unobtrusive": {
+      "types": "./dist/types/unobtrusive.d.ts",
+      "import": "./dist/dv.unobtrusive.esm.js",
+      "require": "./dist/dv.unobtrusive.js",
+      "default": "./dist/dv.unobtrusive.esm.js"
     }
   },
   "license": "MIT",
@@ -40,7 +46,11 @@
     "html-forms",
     "jquery-validation",
     "frontend",
-    "jquery-alternative"
+    "jquery-alternative",
+    "unobtrusive-validation",
+    "aspnet",
+    "aspnet-core",
+    "dotnet"
   ],
   "devDependencies": {
     "@playwright/test": "^1.65.2",

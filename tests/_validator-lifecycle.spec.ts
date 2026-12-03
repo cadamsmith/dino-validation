@@ -269,3 +269,54 @@ test('destroy() - multiple forms can be destroyed independently', async ({
   expect(result.form1IsNew).toBe(true);
   expect(result.form2IsSame).toBe(true);
 });
+
+test('novalidate: turns off browser validation, restored by destroy()', async ({
+  page,
+}) => {
+  await page.goto('');
+
+  const result = await page.evaluate(() => {
+    const form = document.createElement('form');
+    form.innerHTML = '<input type="email" name="mail" value="bad" required />';
+    const own = document.createElement('form');
+    own.setAttribute('novalidate', '');
+    document.body.append(form, own);
+
+    const v = dv.validate(form)!;
+    const own_v = dv.validate(own)!;
+    const set = form.getAttribute('novalidate');
+    v.destroy();
+    own_v.destroy();
+
+    return {
+      set,
+      afterDestroy: form.hasAttribute('novalidate'),
+      ownKept: own.hasAttribute('novalidate'),
+    };
+  });
+
+  expect(result).toEqual({
+    set: 'novalidate',
+    afterDestroy: false,
+    ownKept: true,
+  });
+});
+
+test('novalidate: submit reaches the validator despite type="email"', async ({
+  page,
+}) => {
+  await page.goto('');
+
+  const result = await page.evaluate(() => {
+    const form = document.createElement('form');
+    form.innerHTML = `
+      <input type="email" name="mail" value="bad" required />
+      <button type="submit">Go</button>`;
+    document.body.append(form);
+    const v = dv.validate(form)!;
+    form.querySelector('button')!.click();
+    return v.errorList.map((e) => e.method);
+  });
+
+  expect(result).toEqual(['email']);
+});

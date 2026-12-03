@@ -100,6 +100,79 @@ function coreBuilds(): RollupOptions[] {
   ];
 }
 
+// Unobtrusive validation (data-val-* attributes from ASP.NET):
+// a separate file that uses the core build loaded before it
+function unobtrusiveBuilds(): RollupOptions[] {
+  const core = resolve('./src/index.ts');
+  const external = (id: string) => id === core;
+  const unobtrusiveBanner = `/*!
+ * dino-validation v${pkg.version}: unobtrusive validation
+ * ${pkg.homepage}
+ *
+ * Copyright (c) ${new Date().getFullYear()} Adam Smith (dino-validation)
+ * Released under the MIT License
+ * ${pkg.homepage}/blob/main/LICENSE
+ *
+ * Ported from jquery-validation-unobtrusive
+ * Copyright (c) .NET Foundation
+ * Licensed under the Apache License, Version 2.0
+ * https://www.apache.org/licenses/LICENSE-2.0
+ */
+`;
+
+  const umd = (minified: boolean): RollupOptions => ({
+    input: './src/unobtrusive.ts',
+    external,
+    output: {
+      dir: 'dist',
+      entryFileNames: minified ? 'dv.unobtrusive.min.js' : 'dv.unobtrusive.js',
+      format: 'umd',
+      // attaches to the existing global: window.dv.unobtrusive
+      name: 'dv.unobtrusive',
+      banner: unobtrusiveBanner,
+      sourcemap: true,
+      exports: 'named',
+      globals: { [core]: 'dv' },
+      paths: { [core]: './dv.js' },
+    },
+    plugins: [
+      typescript({
+        tsconfig: './tsconfig.build.json',
+        compilerOptions: { outDir: 'dist', declaration: false },
+      }),
+      ...(minified ? [terser()] : []),
+    ],
+  });
+
+  return [
+    umd(false),
+    umd(true),
+    {
+      input: './src/unobtrusive.ts',
+      external,
+      output: {
+        dir: 'dist',
+        entryFileNames: 'dv.unobtrusive.esm.js',
+        format: 'esm',
+        banner: unobtrusiveBanner,
+        sourcemap: true,
+        paths: { [core]: './dv.esm.js' },
+      },
+      plugins: [
+        typescript({
+          tsconfig: './tsconfig.build.json',
+          compilerOptions: {
+            outDir: 'dist',
+            declaration: true,
+            declarationDir: 'dist/types',
+            declarationMap: true,
+          },
+        }),
+      ],
+    },
+  ];
+}
+
 // Generate build configurations for all localization files
 function localizationBuilds(locale = ''): RollupOptions[] {
   const localizationFiles = getLocalizationFiles(locale);
@@ -217,19 +290,33 @@ switch (buildMode) {
   case 'ci': {
     // CI BUILD: we build the minimum necessary to run the tests
     console.log('DV: RUNNING CI BUILD');
-    builds.push(...coreBuilds(), ...localizationBuilds('fr'), testLibBuild());
+    builds.push(
+      ...coreBuilds(),
+      ...unobtrusiveBuilds(),
+      ...localizationBuilds('fr'),
+      testLibBuild(),
+    );
     break;
   }
   case 'release': {
     // RELEASE BUILD: build everything except the test lib
     console.log('DV: RUNNING RELEASE BUILD');
-    builds.push(...coreBuilds(), ...localizationBuilds());
+    builds.push(
+      ...coreBuilds(),
+      ...unobtrusiveBuilds(),
+      ...localizationBuilds(),
+    );
     break;
   }
   case 'full': {
     // FULL BUILD: all builds included
     console.log('DV: RUNNING FULL BUILD');
-    builds.push(...coreBuilds(), ...localizationBuilds(), testLibBuild());
+    builds.push(
+      ...coreBuilds(),
+      ...unobtrusiveBuilds(),
+      ...localizationBuilds(),
+      testLibBuild(),
+    );
     break;
   }
   default: {

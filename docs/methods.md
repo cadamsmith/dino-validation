@@ -1,6 +1,6 @@
 # 🦖 dino-validation: methods
 
-dino-validation includes 16 built-in validation methods covering common validation scenarios.
+dino-validation includes 17 built-in validation methods covering common validation scenarios.
 
 ## `required`
 
@@ -334,7 +334,7 @@ dv.validate('#myForm', {
 
 Validates that field value matches another field's value (e.g., password confirmation).
 
-**Parameters:** `string` - CSS selector of target field
+**Parameters:** `string` - CSS selector of target field (or the target element itself)
 
 **Examples:**
 
@@ -393,6 +393,29 @@ Validates minimum count of non-alphanumeric characters (example: password streng
 dv.validate('#myForm', {
   rules: {
     password: { nonalphamin: 1 },
+  },
+});
+```
+
+---
+
+## `extension`
+
+Validates that a file name ends with one of the allowed extensions (case-insensitive). On a file input, every selected file is checked.
+
+**Parameters:** `string` - allowed extensions separated by commas or pipes, with or without a leading dot (`"png,jpg"`, `".png,.jpg"`, `"png|jpe?g"`), or `true` for `png|jpe?g|gif`
+
+**Example:**
+
+```html
+<!-- Data attribute -->
+<input type="file" name="avatar" data-rule-extension="png,jpg" />
+```
+
+```javascript
+dv.validate('#myForm', {
+  rules: {
+    avatar: { extension: '.png,.jpg' },
   },
 });
 ```
