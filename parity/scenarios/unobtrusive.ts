@@ -285,7 +285,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: 'creditcard with a stray letter',
-    issue: 65,
     unobtrusive: true,
     body: `<form action="/submit" method="post"><input type="text" name="Cc" id="Cc" data-val="true" data-val-creditcard="Bad card">${valmsg('Cc')}${go}</form>`,
     act: async (page) => {

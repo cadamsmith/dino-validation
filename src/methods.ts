@@ -215,6 +215,11 @@ function creditCard({ blank, value }: ValidationMethodInput): boolean {
     return true;
   }
 
+  // only digits, spaces and dashes are allowed
+  if (/[^0-9 \-]+/.test(value)) {
+    return false;
+  }
+
   const strippedValue = value.replace(/\D/g, '');
 
   let nCheck = 0;
