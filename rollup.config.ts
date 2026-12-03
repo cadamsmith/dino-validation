@@ -114,9 +114,9 @@ function unobtrusiveBuilds(): RollupOptions[] {
  * ${pkg.homepage}/blob/main/LICENSE
  *
  * Ported from jquery-validation-unobtrusive
- * Copyright (c) .NET Foundation
- * Licensed under the Apache License, Version 2.0
- * https://www.apache.org/licenses/LICENSE-2.0
+ * Copyright (c) .NET Foundation and Contributors
+ * Released under the MIT License
+ * ${pkg.homepage}/blob/main/THIRD_PARTY_NOTICES.md
  */
 `;
 

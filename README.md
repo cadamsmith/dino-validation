@@ -263,4 +263,4 @@ MIT License - See [LICENSE](LICENSE) file for details.
 
 This library is based on the [jQuery Validation Plugin](https://github.com/jquery-validation/jquery-validation) by Jörn Zaefferer.
 
-The unobtrusive validation file (`dv.unobtrusive.js`) is ported from [jquery-validation-unobtrusive](https://github.com/aspnet/jquery-validation-unobtrusive), Copyright (c) .NET Foundation, licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+The unobtrusive validation file (`dv.unobtrusive.js`) is ported from [jquery-validation-unobtrusive](https://github.com/aspnet/jquery-validation-unobtrusive), Copyright (c) .NET Foundation and Contributors, released under the MIT License. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

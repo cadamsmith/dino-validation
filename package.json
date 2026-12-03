@@ -12,7 +12,8 @@
     "url": "git+https://github.com/cadamsmith/dino-validation.git"
   },
   "files": [
-    "dist"
+    "dist",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "main": "dist/dv.js",
   "module": "dist/dv.esm.js",

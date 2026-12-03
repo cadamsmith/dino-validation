@@ -13,9 +13,9 @@
  *
  * Ported from jquery-validation-unobtrusive
  * (https://github.com/aspnet/jquery-validation-unobtrusive),
- * Copyright (c) .NET Foundation, licensed under the Apache License, Version 2.0
- * (https://www.apache.org/licenses/LICENSE-2.0). Changed: rewritten without
- * jQuery for dino-validation, as described in docs/unobtrusive.md.
+ * Copyright (c) .NET Foundation and Contributors, MIT License
+ * (see THIRD_PARTY_NOTICES.md). Changed: rewritten without jQuery for
+ * dino-validation, as described in docs/unobtrusive.md.
  */
 
 import { validate, methods, messages } from './index';
