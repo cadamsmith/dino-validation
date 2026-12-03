@@ -100,7 +100,7 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
-  # temporary: compares dino-validation with jquery-validation + unobtrusive
+  # compares dino-validation with jquery-validation + unobtrusive
   # in Chromium, Firefox and WebKit (see parity/README.md)
   parity:
     runs-on: ubuntu-latest

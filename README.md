@@ -12,6 +12,8 @@ A vanilla JavaScript form validation library - no jQuery required.
 
 This library is a partial port of the [jQuery Validation Plugin](https://github.com/jquery-validation/jquery-validation) by Jörn Zaefferer.
 
+> **Using ASP.NET?** Swap two script tags and your DataAnnotations validation keeps working, with no jQuery. See [asp.net (unobtrusive validation)](#aspnet-unobtrusive-validation).
+
 ## features
 
 - **18 built-in validation methods** - required, email, URL, number, date, minlength, and more
@@ -22,6 +24,13 @@ This library is a partial port of the [jQuery Validation Plugin](https://github.
 - **Localization support** - Customize error messages/methods for any locale
 - **Async validation** - Server-side checks with `remote` (or your own async methods), with submits held until the answer arrives
 - **ASP.NET unobtrusive validation** - Drop-in replacement for `jquery.validate.unobtrusive.js`: reads the `data-val-*` attributes from your DataAnnotations
+- **Tested against jQuery Validation itself** - A [parity suite](#tested-against-jquery-validation) runs the same forms on both libraries and compares the results
+
+## tested against jquery-validation
+
+Every pull request runs a [parity suite](parity/README.md): 46 scenarios, each run on **jquery-validation 1.22.1 + jquery.validate.unobtrusive 4.0.0** and then on dino-validation, in Chromium, Firefox and WebKit. For each one it compares what the user would see: field classes and `aria-*` attributes, error labels, `data-valmsg-for` messages, the validation summary, focus, `remote` requests, and whether the form submitted.
+
+A few differences are deliberate. The suite lists them in [parity/README.md](parity/README.md#intentional-differences), and the API differences are in [migrating from jquery-validation](docs/jqv-migration.md).
 
 ## examples
 
@@ -49,7 +58,7 @@ Explore interactive examples to see dino-validation in action:
 For direct browser usage via CDN - no build tools required:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/dino-validation@VERSION/dist/dv.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dino-validation@1/dist/dv.min.js"></script>
 <script>
   dv.validate('#myForm', {
     rules: {
@@ -82,8 +91,8 @@ const validator = dv.validate('#myForm', {
 In `_ValidationScriptsPartial.cshtml`, replace the jquery-validation and jquery-validation-unobtrusive scripts with:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/dino-validation@VERSION/dist/dv.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/dino-validation@VERSION/dist/dv.unobtrusive.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dino-validation@1/dist/dv.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dino-validation@1/dist/dv.unobtrusive.min.js"></script>
 ```
 
 Your `[Required]`, `[StringLength]`, `[Compare]`… attributes, `asp-validation-for` messages and `asp-validation-summary` work as before. See [unobtrusive validation for ASP.NET](docs/unobtrusive.md).
@@ -247,7 +256,6 @@ The following features are planned for future releases:
 
 - **Additional validation methods** - Port community-contributed validation methods from jQuery Validation's `additional-methods.js` dist file
 - **Normalizer support** - Ability to transform/normalize field values before validation (e.g., trim whitespace, convert to lowercase)
-- **Documentation site** - Dedicated documentation website with interactive examples and improved navigation
 
 ## contributing
 
