@@ -83,6 +83,10 @@ export class Validator {
       }
     });
 
+    // give each validator its own messages map, so setRules() never writes
+    // into the shared defaults or the caller's options object
+    this.settings.messages = { ...this.settings.messages };
+
     // transform method names to lowercase in messages
     if (this.settings.messages) {
       Object.keys(this.settings.messages).forEach((elementName) => {
@@ -133,6 +137,44 @@ export class Validator {
       (element) => this.shouldIgnore(element),
     );
     this.eventManager.attachEventHandlers();
+  }
+
+  /**
+   * Sets the rules (and optionally the messages) for a field by name after
+   * the validator has been created, replacing any rules set for it before.
+   * Useful when fields are added to the form dynamically.
+   * Rules from HTML attributes, data attributes and classes still apply.
+   * @param name - name attribute of the field
+   * @param rules - rules for the field, or null to remove them
+   * @param messages - custom messages for the field, keyed by method name
+   * @example
+   * validator.setRules('email', { required: true, email: true }, {
+   *   required: 'We need your email.',
+   * });
+   */
+  setRules(
+    name: string,
+    rules: ValidationRuleset | string | null,
+    messages?: Record<string, string> | string,
+  ): void {
+    if (rules === null) {
+      delete this.rules[name];
+      delete this.settings.messages[name];
+      return;
+    }
+
+    this.rules[name] = normalizeRule(rules);
+
+    if (typeof messages === 'string') {
+      this.settings.messages[name] = messages;
+    } else if (messages) {
+      this.settings.messages[name] = Object.fromEntries(
+        Object.entries(messages).map(([method, msg]) => [
+          method.toLowerCase(),
+          msg,
+        ]),
+      );
+    }
   }
 
   /**

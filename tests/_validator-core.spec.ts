@@ -606,3 +606,58 @@ test('dynamic form', async ({ page }) => {
 
   expect(result).toEqual(new Array(result.length).fill(true));
 });
+
+test('setRules(): adds, replaces and removes rules after creation', async ({
+  page,
+}) => {
+  await page.goto('');
+
+  const result = await page.evaluate(() => {
+    const v = dv.validate('#testForm1')!;
+    const ruleKeys = () => Object.keys(dv.rules('#lastname'));
+
+    const before = ruleKeys();
+
+    v.setRules(
+      'lastname',
+      { required: true, minLength: 5 },
+      {
+        minLength: 'Five or more, please.',
+      },
+    );
+    const added = ruleKeys();
+    (document.querySelector('#lastname') as HTMLInputElement).value = 'abc';
+    v.element(document.querySelector('#lastname') as any);
+    const message = v.errorList[0]?.message;
+
+    v.setRules('lastname', 'digits');
+    const replaced = ruleKeys();
+
+    v.setRules('lastname', null);
+    const removed = ruleKeys();
+
+    return { before, added, message, replaced, removed };
+  });
+
+  expect(result).toEqual({
+    // required comes from data-rule-required on the element
+    before: ['required'],
+    added: ['required', 'minlength'],
+    message: 'Five or more, please.',
+    replaced: ['required', 'digits'],
+    removed: ['required'],
+  });
+});
+
+test('validators do not share their messages', async ({ page }) => {
+  await page.goto('');
+
+  const result = await page.evaluate(() => {
+    const a = dv.validate('#testForm1')!;
+    const b = dv.validate('#form')!;
+    a.setRules('lastname', { required: true }, { required: 'A only' });
+    return b.settings.messages['lastname'];
+  });
+
+  expect(result).toBeUndefined();
+});

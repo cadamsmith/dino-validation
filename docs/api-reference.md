@@ -121,6 +121,31 @@ if (emailRules.required) {
 }
 ```
 
+## validator.setRules(name, rules, messages)
+
+Sets the rules for a field after the validator has been created, replacing any rules set for it earlier (through `options.rules` or a previous `setRules`). Use it when fields are added to the form later. Rules from HTML attributes, data attributes and classes still apply.
+
+**Parameters:**
+
+- `name` (string): `name` attribute of the field
+- `rules` (object | string | null): rules for the field, as in `options.rules`; `null` removes them
+- `messages` (object | string, optional): custom messages for the field, as in `options.messages`
+
+**Returns:** None
+
+**Example:**
+
+```javascript
+const validator = dv.validate('#myForm');
+
+form.insertAdjacentHTML('beforeend', '<input name="phone" />');
+validator.setRules(
+  'phone',
+  { required: true, digits: true },
+  { required: 'We need a phone number.' },
+);
+```
+
 ## dv.addMethod(name, method, message, addAsClassRule)
 
 Adds a custom validation method that can be used in validation rules.

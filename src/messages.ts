@@ -24,6 +24,7 @@ export const store = new ObjectStore<string>({
   regex: 'Please enter a value that matches the pattern {0}.',
   nonalphamin: 'Please enter at least {0} non-alphabetic characters.',
   creditcard: 'Please enter a valid credit card number.',
+  extension: 'Please enter a value with a valid extension.',
 });
 
 /**

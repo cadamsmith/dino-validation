@@ -562,3 +562,63 @@ test('nonalphamin - edge cases', async ({ page }) => {
 
   results.forEach((r) => expect(r).toBe(true));
 });
+
+test('extension - comma, pipe and dotted lists', async ({ page }) => {
+  await page.goto('');
+
+  const results = await runMethodTests(page, 'extension', '#form', [
+    { blank: true, value: '', param: 'png', expected: true },
+
+    // default list when param is true
+    { blank: false, value: 'photo.jpeg', param: true, expected: true },
+    { blank: false, value: 'photo.GIF', param: true, expected: true },
+    { blank: false, value: 'notes.txt', param: true, expected: false },
+
+    // ASP.NET [FileExtensions] sends a dotted, comma separated list
+    { blank: false, value: 'avatar.png', param: '.png,.jpg', expected: true },
+    {
+      blank: false,
+      value: 'C:\\fakepath\\me.JPG',
+      param: '.png,.jpg',
+      expected: true,
+    },
+    { blank: false, value: 'avatar.pdf', param: '.png,.jpg', expected: false },
+    { blank: false, value: 'png', param: '.png,.jpg', expected: false },
+    { blank: false, value: 'avatarxpng', param: '.png', expected: false },
+
+    // jquery-validation style
+    { blank: false, value: 'a.jpg', param: 'png|jpe?g', expected: true },
+    { blank: false, value: 'a.doc', param: 'png|jpe?g', expected: false },
+    { blank: false, value: 'a.docx', param: 'doc, docx', expected: true },
+  ]);
+
+  results.forEach((r) => expect(r).toBe(true));
+});
+
+test('equalto - accepts an element as well as a selector', async ({ page }) => {
+  await page.goto('');
+
+  const result = await page.evaluate(() => {
+    const method = dv.methods.get('equalto')!;
+    const target = document.querySelector('#pw1') as HTMLInputElement;
+    const element = document.querySelector('#pw2') as any;
+    const input = (value: string, param: unknown) => ({
+      blank: value === '',
+      value,
+      values: [value],
+      length: value.length,
+      element,
+      param,
+    });
+
+    return [
+      method(input('engfeh', target)),
+      method(input('other', target)),
+      method(input('engfeh', '#pw1')),
+      method(input('engfeh', '#doesNotExist')),
+      method(input('engfeh', null)),
+    ];
+  });
+
+  expect(result).toEqual([true, false, true, false, false]);
+});
