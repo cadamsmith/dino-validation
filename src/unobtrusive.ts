@@ -158,6 +158,13 @@ function setValidationValues(
   }
 }
 
+function splitAndTrim(value: string): string[] {
+  return value
+    .replace(/^\s+|\s+$/g, '')
+    .split(/\s*,\s*/g)
+    .filter(Boolean);
+}
+
 /** `Address.City` → `Address.` */
 function getModelPrefix(fieldName: string): string {
   return fieldName.substring(0, fieldName.lastIndexOf('.') + 1);
@@ -358,15 +365,6 @@ export function parseElement(element: Element, skipAttach = false): void {
     adapter.adapt({ element: field, form, message, params, rules, messages });
   }
 
-  if (
-    element.hasAttribute('data-val-remote') &&
-    !adapters.some((a) => a.name === 'remote')
-  ) {
-    console.warn(
-      `dv: data-val-remote on "${field.name}" is not supported yet and was skipped.`,
-    );
-  }
-
   rules['__dummy__'] = true;
 
   if (!skipAttach) {
@@ -512,6 +510,47 @@ adapters.add('password', ['min', 'nonalphamin', 'regex'], (opts) => {
   if (opts.params['regex']) {
     setValidationValues(opts, 'regex', opts.params['regex']);
   }
+});
+
+adapters.add('remote', ['url', 'type', 'additionalfields'], (opts) => {
+  const prefix = getModelPrefix(opts.element.name);
+  const data: Record<string, () => string> = {};
+
+  splitAndTrim(opts.params['additionalfields'] || opts.element.name).forEach(
+    (fieldName) => {
+      const paramName = appendModelPrefix(fieldName, prefix);
+      data[paramName] = () => {
+        const fields = findInForm(
+          opts.form,
+          `[name='${escapeCssMeta(paramName)}']`,
+        ) as FormControlElement[];
+        const first = fields[0];
+        if (!first) {
+          return '';
+        }
+
+        // a bool checkbox comes with a hidden "false" input of the same name
+        if (first.type === 'checkbox') {
+          const checked = fields.find(
+            (f) => f.type === 'checkbox' && (f as HTMLInputElement).checked,
+          );
+          const hidden = fields.find((f) => f.type === 'hidden');
+          return checked?.value || hidden?.value || '';
+        }
+        if (first.type === 'radio') {
+          const checked = fields.find((f) => (f as HTMLInputElement).checked);
+          return checked?.value || '';
+        }
+        return first.value;
+      };
+    },
+  );
+
+  setValidationValues(opts, 'remote', {
+    url: opts.params['url'],
+    type: opts.params['type'] || 'GET',
+    data,
+  });
 });
 
 adapters.add('fileextensions', ['extensions'], (opts) => {

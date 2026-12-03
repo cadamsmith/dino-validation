@@ -48,25 +48,25 @@ import { parse, adapters } from 'dino-validation/unobtrusive';
 
 ## attribute support
 
-| DataAnnotation                         | `data-val-*`                                           | dino-validation rule                                                      |
-| -------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------- |
-| `[Required]`                           | `data-val-required`                                    | `required` (not on checkboxes, see below)                                 |
-| `[StringLength]`                       | `data-val-length` (`-min`, `-max`)                     | `rangelength` / `minlength` / `maxlength`                                 |
-| `[MinLength]`                          | `data-val-minlength` (`-min`)                          | `minlength`                                                               |
-| `[MaxLength]`                          | `data-val-maxlength` (`-max`)                          | `maxlength`                                                               |
-| `[Range]`                              | `data-val-range` (`-min`, `-max`)                      | `range` / `min` / `max`                                                   |
-| `[RegularExpression]`                  | `data-val-regex` (`-pattern`)                          | `regex`                                                                   |
-| `[Compare]`                            | `data-val-equalto` (`-other`)                          | `equalto`                                                                 |
-| `[EmailAddress]`                       | `data-val-email`                                       | `email`                                                                   |
-| `[Url]`                                | `data-val-url`                                         | `url`                                                                     |
-| `[CreditCard]`                         | `data-val-creditcard`                                  | `creditcard`                                                              |
-| `[FileExtensions]`                     | `data-val-fileextensions` (`-extensions`)              | `extension`                                                               |
-| numeric properties (`int`, `decimal`…) | `data-val-number`                                      | `number`                                                                  |
-| ASP.NET MVC 5 `DateTime`               | `data-val-date`                                        | `unobtrusivedate` (anything `new Date()` parses, as in jQuery Validation) |
-| custom attributes                      | `data-val-digits`                                      | `digits`                                                                  |
-| custom attributes                      | `data-val-password` (`-min`, `-nonalphamin`, `-regex`) | `minlength`, `nonalphamin`, `regex`                                       |
-| `[Remote]`                             | `data-val-remote`                                      | **not supported yet**: skipped with a console warning                     |
-| `[Phone]`                              | `data-val-phone`                                       | none (Microsoft's script has no adapter either)                           |
+| DataAnnotation                         | `data-val-*`                                             | dino-validation rule                                                             |
+| -------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `[Required]`                           | `data-val-required`                                      | `required` (not on checkboxes, see below)                                        |
+| `[StringLength]`                       | `data-val-length` (`-min`, `-max`)                       | `rangelength` / `minlength` / `maxlength`                                        |
+| `[MinLength]`                          | `data-val-minlength` (`-min`)                            | `minlength`                                                                      |
+| `[MaxLength]`                          | `data-val-maxlength` (`-max`)                            | `maxlength`                                                                      |
+| `[Range]`                              | `data-val-range` (`-min`, `-max`)                        | `range` / `min` / `max`                                                          |
+| `[RegularExpression]`                  | `data-val-regex` (`-pattern`)                            | `regex`                                                                          |
+| `[Compare]`                            | `data-val-equalto` (`-other`)                            | `equalto`                                                                        |
+| `[EmailAddress]`                       | `data-val-email`                                         | `email`                                                                          |
+| `[Url]`                                | `data-val-url`                                           | `url`                                                                            |
+| `[CreditCard]`                         | `data-val-creditcard`                                    | `creditcard`                                                                     |
+| `[FileExtensions]`                     | `data-val-fileextensions` (`-extensions`)                | `extension`                                                                      |
+| numeric properties (`int`, `decimal`…) | `data-val-number`                                        | `number`                                                                         |
+| ASP.NET MVC 5 `DateTime`               | `data-val-date`                                          | `unobtrusivedate` (anything `new Date()` parses, as in jQuery Validation)        |
+| custom attributes                      | `data-val-digits`                                        | `digits`                                                                         |
+| custom attributes                      | `data-val-password` (`-min`, `-nonalphamin`, `-regex`)   | `minlength`, `nonalphamin`, `regex`                                              |
+| `[Remote]`                             | `data-val-remote` (`-url`, `-type`, `-additionalfields`) | `remote`: the field and its `AdditionalFields` are sent to the action; see below |
+| `[Phone]`                              | `data-val-phone`                                         | none (Microsoft's script has no adapter either)                                  |
 
 Notes:
 
@@ -75,6 +75,10 @@ Notes:
 - `[Compare]` writes `data-val-equalto-other="*.Password"`. The `*.` is replaced with the field's model prefix, so `Address.ConfirmCity` is compared with `Address.City`.
 - A non-nullable `bool` gets `data-val-required`, but an unchecked checkbox means `false`, which is a value. Like Microsoft's script, the `required` adapter skips checkboxes. To require a checked box, add a custom adapter (see below).
 - `number` and `range` expect `.` as the decimal separator, as in jQuery Validation. For other cultures, replace the method with `dv.localize` or use `type="number"` inputs.
+
+### [Remote]
+
+`[Remote("IsUserNameAvailable", "Users", AdditionalFields = nameof(Email))]` works as with jQuery: the field and its additional fields are sent to the action (GET by default, or `HttpMethod = "POST"`), which returns `Json(true)`, `Json(false)` (shows the attribute's message) or `Json("a message")`. While the request runs, the field gets the `pending` class, and a submit waits for the answer. See [`remote`](methods.md#remote).
 
 ## display
 
@@ -171,7 +175,7 @@ If you create a form's validator yourself with `dv.validate(form, …)` before i
 
 ## differences from jquery.validate.unobtrusive
 
-- `[Remote]` is not supported yet; the field's other rules still apply.
+- `remote` uses `fetch`, and its answer is cached until the field or its additional fields change.
 - `data-val-accept` (MIME types) has no adapter, as dino-validation has no `accept` method.
 - `data-val-date` maps to `unobtrusivedate` (jQuery Validation's lenient `date`), because dino-validation's own `date` only accepts ISO dates (`yyyy-mm-dd`), which is what `type="date"` inputs give.
 - `parse` adds rules to forms that already have a validator.
