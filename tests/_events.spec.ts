@@ -413,3 +413,31 @@ test('calling blur on ignored element', async ({ page }) => {
 
   expect(result).toBe(false);
 });
+
+test('an <input> without a type is validated on keyup and blur', async ({
+  page,
+}) => {
+  await page.goto('');
+
+  const result = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<form id="untyped"><input name="u" id="u" required></form>',
+    );
+    const v = dv.validate('#untyped')!;
+    const input = document.querySelector('#u') as HTMLInputElement;
+    const fire = (type: string) =>
+      input.dispatchEvent(new Event(type, { bubbles: true }));
+
+    const results: (boolean | number)[] = [v.form()];
+    input.value = 'abc';
+    fire('keyup');
+    results.push(v.size());
+    input.value = '';
+    fire('focusout');
+    results.push(v.size());
+    return results;
+  });
+
+  expect(result).toEqual([false, 0, 1]);
+});

@@ -260,7 +260,6 @@ export const unobtrusive: Scenario[] = [
   },
   {
     name: '<input> without a type: fixing it clears the error on keyup',
-    issue: 63,
     unobtrusive: true,
     body: `<form action="/submit" method="post"><input name="Name" id="Name" data-val="true" data-val-required="Name is required">${valmsg('Name')}${go}</form>`,
     act: async (page) => {

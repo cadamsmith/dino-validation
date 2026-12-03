@@ -10,6 +10,8 @@ import {
 const EVENT_TARGETS = {
   FOCUS_TARGETS: [
     "[type='text']",
+    // an <input> without a type is a text input
+    'input:not([type])',
     "[type='password']",
     "[type='file']",
     'select',
