@@ -94,67 +94,46 @@ function minify(mangleInternals = false) {
   });
 }
 
+/**
+ * TypeScript for the builds. Each entry point is compiled once, then written
+ * to all of its outputs (UMD, minified UMD, ESM); declarations included.
+ */
+function compile() {
+  return typescript({
+    tsconfig: './tsconfig.build.json',
+    compilerOptions: {
+      outDir: 'dist',
+      declaration: true,
+      declarationDir: 'dist/types',
+      declarationMap: true,
+    },
+  });
+}
+
 function coreBuilds(): RollupOptions[] {
+  const umd = {
+    dir: 'dist',
+    format: 'umd',
+    name: 'dv',
+    banner,
+    sourcemap: true,
+    exports: 'named',
+  } as const;
+
   return [
-    // DV Core: UMD
     {
       input: './src/index.ts',
-      output: {
-        dir: 'dist',
-        entryFileNames: 'dv.js',
-        format: 'umd',
-        name: 'dv',
-        banner,
-        sourcemap: true,
-        exports: 'named',
-      },
-      plugins: [
-        typescript({
-          tsconfig: './tsconfig.build.json',
-          compilerOptions: { outDir: 'dist', declaration: false },
-        }),
-      ],
-    },
-    // DV Core: UMD Minified
-    {
-      input: './src/index.ts',
-      output: {
-        dir: 'dist',
-        entryFileNames: 'dv.min.js',
-        format: 'umd',
-        name: 'dv',
-        banner,
-        sourcemap: true,
-        exports: 'named',
-      },
-      plugins: [
-        typescript({
-          tsconfig: './tsconfig.build.json',
-          compilerOptions: { outDir: 'dist', declaration: false },
-        }),
-        minify(true),
-      ],
-    },
-    // DV Core: ESM
-    {
-      input: './src/index.ts',
-      output: {
-        dir: 'dist',
-        entryFileNames: 'dv.esm.js',
-        format: 'esm',
-        banner,
-        sourcemap: true,
-      },
-      plugins: [
-        typescript({
-          tsconfig: './tsconfig.build.json',
-          compilerOptions: {
-            outDir: 'dist',
-            declaration: true,
-            declarationDir: 'dist/types',
-            declarationMap: true,
-          },
-        }),
+      plugins: [compile()],
+      output: [
+        { ...umd, entryFileNames: 'dv.js' },
+        { ...umd, entryFileNames: 'dv.min.js', plugins: [minify(true)] },
+        {
+          dir: 'dist',
+          entryFileNames: 'dv.esm.js',
+          format: 'esm',
+          banner,
+          sourcemap: true,
+        },
       ],
     },
   ];
@@ -164,7 +143,6 @@ function coreBuilds(): RollupOptions[] {
 // a separate file that uses the core build loaded before it
 function unobtrusiveBuilds(): RollupOptions[] {
   const core = resolve('./src/index.ts');
-  const external = (id: string) => id === core;
   const unobtrusiveBanner = `/*!
  * dino-validation v${pkg.version}: unobtrusive validation
  * ${pkg.homepage}
@@ -180,54 +158,38 @@ function unobtrusiveBuilds(): RollupOptions[] {
  */
 `;
 
-  const umd = (minified: boolean): RollupOptions => ({
-    input: './src/unobtrusive.ts',
-    external,
-    output: {
-      dir: 'dist',
-      entryFileNames: minified ? 'dv.unobtrusive.min.js' : 'dv.unobtrusive.js',
-      format: 'umd',
-      // attaches to the existing global: window.dv.unobtrusive
-      name: 'dv.unobtrusive',
-      banner: unobtrusiveBanner,
-      sourcemap: true,
-      exports: 'named',
-      globals: { [core]: 'dv' },
-      paths: { [core]: './dv.js' },
-    },
-    plugins: [
-      typescript({
-        tsconfig: './tsconfig.build.json',
-        compilerOptions: { outDir: 'dist', declaration: false },
-      }),
-      ...(minified ? [minify()] : []),
-    ],
-  });
+  const umd = {
+    dir: 'dist',
+    format: 'umd',
+    // attaches to the existing global: window.dv.unobtrusive
+    name: 'dv.unobtrusive',
+    banner: unobtrusiveBanner,
+    sourcemap: true,
+    exports: 'named',
+    globals: { [core]: 'dv' },
+    paths: { [core]: './dv.js' },
+  } as const;
 
   return [
-    umd(false),
-    umd(true),
     {
       input: './src/unobtrusive.ts',
-      external,
-      output: {
-        dir: 'dist',
-        entryFileNames: 'dv.unobtrusive.esm.js',
-        format: 'esm',
-        banner: unobtrusiveBanner,
-        sourcemap: true,
-        paths: { [core]: './dv.esm.js' },
-      },
-      plugins: [
-        typescript({
-          tsconfig: './tsconfig.build.json',
-          compilerOptions: {
-            outDir: 'dist',
-            declaration: true,
-            declarationDir: 'dist/types',
-            declarationMap: true,
-          },
-        }),
+      external: (id: string) => id === core,
+      plugins: [compile()],
+      output: [
+        { ...umd, entryFileNames: 'dv.unobtrusive.js' },
+        {
+          ...umd,
+          entryFileNames: 'dv.unobtrusive.min.js',
+          plugins: [minify()],
+        },
+        {
+          dir: 'dist',
+          entryFileNames: 'dv.unobtrusive.esm.js',
+          format: 'esm',
+          banner: unobtrusiveBanner,
+          sourcemap: true,
+          paths: { [core]: './dv.esm.js' },
+        },
       ],
     },
   ];
@@ -235,87 +197,41 @@ function unobtrusiveBuilds(): RollupOptions[] {
 
 // Generate build configurations for all localization files
 function localizationBuilds(locale = ''): RollupOptions[] {
-  const localizationFiles = getLocalizationFiles(locale);
-  const builds: RollupOptions[] = [];
-
-  localizationFiles.forEach((fileName) => {
-    // UMD Build
-    builds.push({
-      input: `./src/localization/${fileName}.ts`,
-      output: {
-        dir: 'dist',
-        entryFileNames: `localization/${fileName}.js`,
-        format: 'umd',
-        name: 'dv',
-        banner,
-        sourcemap: true,
-        exports: 'named',
-        globals: {
-          '..': 'dv',
-          [resolve('./src')]: 'dv',
-        },
+  return getLocalizationFiles(locale).map((fileName) => {
+    const umd = {
+      dir: 'dist',
+      format: 'umd',
+      name: 'dv',
+      banner,
+      sourcemap: true,
+      exports: 'named',
+      globals: {
+        '..': 'dv',
+        [resolve('./src')]: 'dv',
       },
+    } as const;
+
+    return {
+      input: `./src/localization/${fileName}.ts`,
       external: ['..', resolve('./src')],
-      plugins: [
-        typescript({
-          tsconfig: './tsconfig.build.json',
-          compilerOptions: { outDir: 'dist', declaration: false },
-        }),
-      ],
-    });
-
-    // UMD Build (minified)
-    builds.push({
-      input: `./src/localization/${fileName}.ts`,
-      output: {
-        dir: 'dist',
-        entryFileNames: `localization/${fileName}.min.js`,
-        format: 'umd',
-        name: 'dv',
-        banner,
-        sourcemap: true,
-        exports: 'named',
-        globals: {
-          '..': 'dv',
-          [resolve('./src')]: 'dv',
+      plugins: [compile()],
+      output: [
+        { ...umd, entryFileNames: `localization/${fileName}.js` },
+        {
+          ...umd,
+          entryFileNames: `localization/${fileName}.min.js`,
+          plugins: [terser()],
         },
-      },
-      external: ['..', resolve('./src')],
-      plugins: [
-        typescript({
-          tsconfig: './tsconfig.build.json',
-          compilerOptions: { outDir: 'dist', declaration: false },
-        }),
-        terser(),
+        {
+          dir: 'dist',
+          entryFileNames: `localization/${fileName}.esm.js`,
+          format: 'esm',
+          banner,
+          sourcemap: true,
+        },
       ],
-    });
-
-    // ESM Build
-    builds.push({
-      input: `./src/localization/${fileName}.ts`,
-      output: {
-        dir: 'dist',
-        entryFileNames: `localization/${fileName}.esm.js`,
-        format: 'esm',
-        banner,
-        sourcemap: true,
-      },
-      external: ['..'],
-      plugins: [
-        typescript({
-          tsconfig: './tsconfig.build.json',
-          compilerOptions: {
-            outDir: 'dist',
-            declaration: true,
-            declarationDir: 'dist/types',
-            declarationMap: true,
-          },
-        }),
-      ],
-    });
+    };
   });
-
-  return builds;
 }
 
 function testLibBuild(): RollupOptions {

@@ -11,19 +11,61 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # formatting and test type-checks: once, not in every test job
+  lint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check formatting
+        run: npm run check-format
+
+      # the test types import dist/types, so build first
+      - name: Build
+        run: npm run build:ci
+
+      - name: Type-check tests
+        run: npm run type-check-tests
+
+  # one job per Playwright project, so they run in parallel
   test:
+    name: test (${{ matrix.name }})
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
         include:
-          - browser: chromium
-            projects: --project=chromium --project=mobile-chrome
-          - browser: firefox
-            projects: --project=firefox
-          - browser: webkit
-            projects: --project=webkit --project=mobile-safari
+          - name: chromium
+            project: chromium
+            browser: chromium
+          - name: mobile-chrome
+            project: mobile-chrome
+            browser: chromium
+          - name: firefox
+            project: firefox
+            browser: firefox
+          - name: webkit
+            project: webkit
+            browser: webkit
+          - name: mobile-safari
+            project: mobile-safari
+            browser: webkit
+          # the .min.js builds shorten internal names and drop warnings
+          - name: chromium, minified builds
+            project: chromium
+            browser: chromium
+            minified: true
 
     steps:
       - uses: actions/checkout@v7
@@ -52,24 +94,30 @@ jobs:
       - name: Build
         run: npm run build:ci
 
-      - name: Check formatting
-        run: npm run check-format
-
       - name: Run tests
-        run: npm run type-check-tests && npx playwright test ${{ matrix.projects }}
-
-      # the .min.js builds shorten internal names and drop warnings: test them too
-      - name: Run tests against minified builds
-        if: matrix.browser == 'chromium'
-        run: DV_MIN=1 npx playwright test --project=chromium
+        run: npx playwright test --project=${{ matrix.project }}
+        env:
+          DV_MIN: ${{ matrix.minified && '1' || '' }}
 
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report-${{ matrix.browser }}
+          name: playwright-report-${{ matrix.project }}${{ matrix.minified && '-min' || '' }}
           path: playwright-report/
           retention-days: 7
+
+  # the single required check: passes only if lint and every test job pass
+  ci-passed:
+    if: always()
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: All CI jobs passed
+        run: |
+          test "${{ needs.lint.result }}" = success
+          test "${{ needs.test.result }}" = success
 
   audit:
     runs-on: ubuntu-latest
