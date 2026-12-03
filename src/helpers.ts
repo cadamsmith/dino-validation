@@ -166,7 +166,10 @@ function formatString(source: string, params: any[]): string {
   }
 
   params.forEach((param: any, index: number) => {
-    source = source.replace(new RegExp(`\\{${index}\\}`, 'g'), String(param));
+    // a replacement function: $&, $' and $` in the parameter stay as they are
+    source = source.replace(new RegExp(`\\{${index}\\}`, 'g'), () =>
+      String(param),
+    );
   });
 
   return source;

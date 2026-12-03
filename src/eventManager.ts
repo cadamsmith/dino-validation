@@ -54,12 +54,14 @@ export class FormEventManager {
     onKeyUp: ((e: Event) => void) | null;
     onClick: ((e: Event) => void) | null;
     onSubmit: ((e: Event) => void) | null;
+    onInvalidForm: ((e: Event) => void) | null;
   } = {
     onFocusIn: null,
     onFocusOut: null,
     onKeyUp: null,
     onClick: null,
     onSubmit: null,
+    onInvalidForm: null,
   };
 
   private submitButton: HTMLInputElement | HTMLButtonElement | null = null;
@@ -111,12 +113,15 @@ export class FormEventManager {
 
     const invalidHandler = this.settings.invalidHandler;
     if (invalidHandler) {
-      this.form.addEventListener('invalid-form', (e) => {
-        if (!this.isCustomEvent(e)) {
-          return;
+      this.boundEventHandlers.onInvalidForm = (e) => {
+        if (this.isCustomEvent(e)) {
+          invalidHandler(e);
         }
-        invalidHandler(e);
-      });
+      };
+      this.form.addEventListener(
+        'invalid-form',
+        this.boundEventHandlers.onInvalidForm,
+      );
     }
   }
 
@@ -212,6 +217,12 @@ export class FormEventManager {
     if (this.boundEventHandlers.onSubmit) {
       this.form.removeEventListener('submit', this.boundEventHandlers.onSubmit);
     }
+    if (this.boundEventHandlers.onInvalidForm) {
+      this.form.removeEventListener(
+        'invalid-form',
+        this.boundEventHandlers.onInvalidForm,
+      );
+    }
 
     // Clear references
     this.boundEventHandlers.onFocusIn = null;
@@ -219,6 +230,7 @@ export class FormEventManager {
     this.boundEventHandlers.onKeyUp = null;
     this.boundEventHandlers.onClick = null;
     this.boundEventHandlers.onSubmit = null;
+    this.boundEventHandlers.onInvalidForm = null;
   }
 
   /**

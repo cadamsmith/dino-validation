@@ -320,3 +320,24 @@ test('novalidate: submit reaches the validator despite type="email"', async ({
 
   expect(result).toEqual(['email']);
 });
+
+test('destroy() removes the invalidHandler', async ({ page }) => {
+  await page.goto('');
+
+  const calls = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<form id="ihForm"><input name="a" required></form>',
+    );
+    const calls: string[] = [];
+    dv.validate('#ihForm', {
+      invalidHandler: () => calls.push('old'),
+    })!.destroy();
+    dv.validate('#ihForm', {
+      invalidHandler: () => calls.push('new'),
+    })!.form();
+    return calls;
+  });
+
+  expect(calls).toEqual(['new']);
+});

@@ -59,7 +59,6 @@ export const core: Scenario[] = [
   },
   {
     name: 'destroy() then validate() again: only the new invalidHandler runs',
-    issue: 67,
     body: `<form id="f" action="/submit" method="post"><input name="a" id="a" required>${go}</form>`,
     jq: `window.__out = []; $('#f').validate({ invalidHandler() { __out.push('old'); } }).destroy(); $('#f').validate({ invalidHandler() { __out.push('new'); } });`,
     dv: `window.__out = []; dv.validate('#f', { invalidHandler() { __out.push('old'); } }).destroy(); dv.validate('#f', { invalidHandler() { __out.push('new'); } });`,
@@ -67,7 +66,6 @@ export const core: Scenario[] = [
   },
   {
     name: 'message {0} with a parameter containing $&',
-    issue: 67,
     body: `<form id="f" action="/submit" method="post"><input name="a" id="a" value="zzz">${go}</form>`,
     // jQuery's regex method comes from unobtrusive: add a minimal one
     ...validate(
