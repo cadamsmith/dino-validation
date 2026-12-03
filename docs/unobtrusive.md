@@ -117,7 +117,7 @@ Parses one element. Parsing an element again replaces its rules. With `skipAttac
 
 ### dv.unobtrusive.adapters
 
-The list of adapters, with the same helpers as Microsoft's script. Each returns `adapters`, so calls can be chained. Register adapters before the first parse, or call `parse` again afterwards. As with jQuery's `$(fn)`, the first parse runs in a later task once the DOM is ready, so code that runs right after the script (an inline script, a later `defer` script, or the body of a module that does `import 'dino-validation/unobtrusive'`) is in time.
+The list of adapters, with the same helpers as Microsoft's script. Each returns `adapters`, so calls can be chained. Register adapters before the first parse, or call `parse` again afterwards. The first parse runs on `DOMContentLoaded` when the script runs while the page loads, or in a later task if the DOM is already parsed (`defer` and module scripts, `import 'dino-validation/unobtrusive'`, scripts added later). Either way, code that runs right after the script (an inline script, a later `defer` script, or the body of the importing module) is in time, and `DOMContentLoaded` listeners the page adds afterwards see the parsed forms.
 
 ```javascript
 // data-val-mustbetrue="…": the rule has no parameters

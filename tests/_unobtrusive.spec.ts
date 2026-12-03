@@ -379,6 +379,32 @@ test.describe('unobtrusive: display', () => {
 });
 
 test.describe('unobtrusive: API', () => {
+  test('classic scripts: forms are parsed before later DOMContentLoaded listeners', async ({
+    page,
+  }) => {
+    // the usual ASP.NET layout: script tags at the end of <body>, then page
+    // code that uses the validator on DOMContentLoaded (jQuery's $(fn))
+    await page.route('**/classic.html', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html><body>
+          <form id="f"><input name="A" data-val="true" data-val-required="A is required"></form>
+          <script src="/dist/dv.js"></script>
+          <script src="/dist/dv.unobtrusive.js"></script>
+          <script>
+            document.addEventListener('DOMContentLoaded', () => {
+              window.__errorClass = dv.validate('#f').settings.errorClass;
+            });
+          </script></body>`,
+      }),
+    );
+    await page.goto('/classic.html');
+
+    expect(await page.evaluate(() => (window as any).__errorClass)).toBe(
+      'input-validation-error',
+    );
+  });
+
   test('parses in a later task, so code right after the script can add adapters', async ({
     page,
   }) => {

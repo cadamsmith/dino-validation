@@ -8,10 +8,11 @@
  * `data-valmsg-summary`, `field-validation-*`, `validation-summary-*`,
  * `input-validation-error`) and the same `adapters.add/addBool/addSingleVal/addMinMax` API.
  *
- * Load it after dino-validation. Forms are parsed automatically once the DOM
- * is ready, in a later task (like jQuery's `$(fn)`), so adapters and options
- * set by code that runs right after it still apply; call
- * `dv.unobtrusive.parse(selector)` for content added later.
+ * Load it after dino-validation. Forms are parsed automatically on
+ * DOMContentLoaded, or in a later task if the DOM is already parsed (defer
+ * and module scripts), so adapters and options set by code that runs right
+ * after it still apply; call `dv.unobtrusive.parse(selector)` for content
+ * added later.
  *
  * Ported from jquery-validation-unobtrusive
  * (https://github.com/aspnet/jquery-validation-unobtrusive),
@@ -129,8 +130,9 @@ const errorContainers = new WeakMap<HTMLElement, HTMLElement[]>();
 
 /**
  * Settings for the validators it creates (any dino-validation option except
- * rules and messages) and hooks. Set them before the first parse (when the
- * DOM is ready, in a later task) to affect it; the hooks can be set at any time.
+ * rules and messages) and hooks. Set them before the first parse (on
+ * DOMContentLoaded, or in a later task if the DOM is already parsed) to affect
+ * it; the hooks can be set at any time.
  */
 export const options: UnobtrusiveOptions = {};
 
@@ -573,15 +575,16 @@ adapters.add('fileextensions', ['extensions'], (opts) => {
   setValidationValues(opts, 'extension', opts.params['extensions']);
 });
 
-// Like jQuery 3's $(fn), parse in a later task, never while this script is
-// still running: code after it (a later deferred script, the body of the
-// module that imports it) can still register adapters and set options.
+// Parse when the DOM is ready, never while this script is still running, so
+// code after it can still register adapters and set options. While the page
+// loads: on DOMContentLoaded, before listeners the page adds later (which can
+// then use the validators). Once the DOM is parsed (defer and module
+// scripts, ESM imports, scripts added later): in a later task, like jQuery 3.
 if (typeof document !== 'undefined') {
-  const parseLater = () => setTimeout(() => parse(document));
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', parseLater);
+    document.addEventListener('DOMContentLoaded', () => parse(document));
   } else {
-    parseLater();
+    setTimeout(() => parse(document));
   }
 }
 
