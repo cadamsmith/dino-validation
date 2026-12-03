@@ -45,6 +45,9 @@ export class Validator {
   /** event delegation manager */
   private eventManager!: FormEventManager;
 
+  /** whether init() added the novalidate attribute (so destroy() removes it) */
+  private addedNoValidate = false;
+
   settings: ValidatorSettings = ValidatorDefaults;
 
   /**
@@ -111,6 +114,13 @@ export class Validator {
    * Sets up DOM references and attaches event handlers to the form.
    */
   init(): void {
+    // turn off the browser's own validation (popups, blocked submits),
+    // which would otherwise run before ours for required, type="email", etc.
+    if (!this.currentForm.hasAttribute('novalidate')) {
+      this.currentForm.setAttribute('novalidate', 'novalidate');
+      this.addedNoValidate = true;
+    }
+
     if (this.settings.errorLabelContainer) {
       this.labelContainer = document.querySelector(
         this.settings.errorLabelContainer,
@@ -646,6 +656,9 @@ export class Validator {
     this.resetForm();
     validatorStore.delete(this.currentForm);
     this.eventManager.detachEventHandlers();
+    if (this.addedNoValidate) {
+      this.currentForm.removeAttribute('novalidate');
+    }
   }
 
   resetForm(): void {
