@@ -21,6 +21,7 @@ import { FormEventManager } from './eventManager';
 import {
   FormControlElement,
   ValidationError,
+  ValidationMessage,
   ValidationRuleset,
   ValidatorSettings,
 } from './types';
@@ -181,7 +182,7 @@ export class Validator {
 
         // Only transform if it's an object (not a string)
         if (typeof messages === 'object' && messages !== null) {
-          const normalizedMessages: Record<string, string> = {};
+          const normalizedMessages: Record<string, ValidationMessage> = {};
 
           Object.keys(messages).forEach((methodName) => {
             normalizedMessages[methodName.toLowerCase()] =
@@ -263,7 +264,7 @@ export class Validator {
   setRules(
     name: string,
     rules: ValidationRuleset | string | null,
-    messages?: Record<string, string> | string,
+    messages?: Record<string, ValidationMessage> | string,
   ): void {
     if (rules === null) {
       delete this.rules[name];
@@ -495,7 +496,16 @@ export class Validator {
         if (cached.result === true) {
           continue;
         }
-        this.formatAndAdd(element, rule, cached.result ?? undefined);
+        // like jQuery, remote's own message is formatted with the value
+        // ("'{0}' is already taken"), not with the request options
+        this.formatAndAdd(
+          element,
+          rule,
+          cached.result ??
+            (method === 'remote'
+              ? this.getMessage(element, { method, parameters: value })
+              : undefined),
+        );
         return false;
       }
 
@@ -1071,7 +1081,7 @@ export class Validator {
       rule = { method: rule };
     }
 
-    let customMessage: string | undefined;
+    let customMessage: ValidationMessage | undefined;
     const msgSettings = this.settings.messages[element.name];
     if (msgSettings && typeof msgSettings === 'string') {
       customMessage = msgSettings;

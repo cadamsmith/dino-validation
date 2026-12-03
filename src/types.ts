@@ -32,7 +32,8 @@ export interface ValidatorSettings {
     ((error: HTMLElement, element: FormControlElement) => void) | null;
   focusCleanup: boolean;
   rules: Record<string, ValidationRuleset | string>;
-  messages: Record<string, string | Record<string, string>>;
+  /** by field name: one message, or messages by method (strings or functions) */
+  messages: Record<string, string | Record<string, ValidationMessage>>;
   escapeHtml: boolean;
   showErrors:
     | ((

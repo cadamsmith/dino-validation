@@ -201,3 +201,28 @@ test('a parameter with $ patterns is inserted as it is', async ({ page }) => {
 
   expect(message).toBe("Must match a$&b$'c$`d");
 });
+
+test('a function message is called with the parameters and the element', async ({
+  page,
+}) => {
+  await page.goto('');
+
+  const message = await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<form id="fnMsgForm"><input name="a" value="ab"></form>',
+    );
+    const v = dv.validate('#fnMsgForm', {
+      rules: { a: { minlength: 5 } },
+      messages: {
+        a: {
+          minLength: (p: number, el) => `need ${p} for ${el.name}`,
+        },
+      },
+    })!;
+    v.form();
+    return v.errorList[0]?.message;
+  });
+
+  expect(message).toBe('need 5 for a');
+});

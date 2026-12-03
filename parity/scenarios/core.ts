@@ -101,7 +101,6 @@ export const core: Scenario[] = [
   },
   {
     name: 'message given as a function(params, element)',
-    issue: 70,
     body: `<form id="f" action="/submit" method="post"><input name="a" id="a" value="ab">${go}</form>`,
     ...validate(
       `{ rules: { a: { minlength: 5 } }, messages: { a: { minlength: (p, el) => 'need ' + p + ' for ' + el.name } } }`,

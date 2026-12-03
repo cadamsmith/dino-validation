@@ -37,6 +37,23 @@ dv.validate('#myForm', {
 });
 ```
 
+A message can also be a function, called with the rule's parameter and the field:
+
+```javascript
+dv.validate('#myForm', {
+  rules: {
+    username: { minlength: 5 },
+  },
+  messages: {
+    username: {
+      minlength: (min, element) => `${element.name} needs ${min} characters`,
+    },
+  },
+});
+```
+
+For `remote`, `{0}` is the field's value, as in jQuery Validation: `"'{0}' is already taken"` shows `'bob' is already taken`.
+
 **2. Data attributes**
 
 ```html
