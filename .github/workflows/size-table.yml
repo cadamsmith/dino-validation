@@ -36,7 +36,7 @@ jobs:
         run: npm run size:readme
 
       - name: Open pull request
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v8
         with:
           branch: chore/readme-size-table
           commit-message: 'docs: update README size table'
