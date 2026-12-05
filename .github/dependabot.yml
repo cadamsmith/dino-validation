@@ -15,6 +15,14 @@ updates:
           - 'minor'
           - 'patch'
     open-pull-requests-limit: 5
+    ignore:
+      # jquery-validation-unobtrusive (the parity baseline) breaks on jQuery 4
+      - dependency-name: 'jquery'
+        update-types: ['version-update:semver-major']
+      # @rollup/plugin-typescript can't load TypeScript 7 yet:
+      # https://github.com/rollup/plugins/issues/2016
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
     # Add labels to PRs
     labels:
       - 'dependencies'
