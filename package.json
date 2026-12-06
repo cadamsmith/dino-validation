@@ -54,6 +54,7 @@
     "dotnet"
   ],
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
     "@playwright/test": "^1.65.2",
     "@rollup/plugin-terser": "^1.0.0",
     "@rollup/plugin-typescript": "^12.3.0",
@@ -65,6 +66,7 @@
     "jquery-validation": "1.22.1",
     "jquery-validation-unobtrusive": "4.0.0",
     "prettier": "^3.7.4",
+    "publint": "^0.3.25",
     "rimraf": "^6.1.2",
     "rollup": "^4.54.0",
     "tslib": "^2.8.1",
@@ -90,6 +92,9 @@
     "size": "npm pack --dry-run && echo '' && echo 'Individual file sizes (gzipped):' && for file in dist/dv.js dist/dv.min.js dist/dv.esm.js; do gzip -c $file | wc -c | awk -v name=$(basename $file) '{printf \"  %-15s %6.1f KB\\n\", name, $1/1024}'; done",
     "examples": "http-server . -p 8080 -o /examples",
     "prepare": "husky",
+    "check-size": "node scripts/check-size.mjs",
+    "check-docs": "node --no-warnings scripts/check-docs.mjs",
+    "check-package": "publint && attw --pack . --profile node16 --ignore-rules unexpected-module-syntax",
     "size:readme": "node scripts/update-size-table.mjs"
   }
 }
