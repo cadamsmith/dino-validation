@@ -51,7 +51,10 @@ jobs:
       - name: Build package
         run: npm run build:release
 
+      # best effort: the size table must never block a publish (the README
+      # sync PR after publish corrects it if this fails)
       - name: Update README size table for this release
+        continue-on-error: true
         run: npm run size:readme -- --local
 
       - name: Publish to npm

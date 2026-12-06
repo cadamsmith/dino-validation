@@ -29,11 +29,20 @@ const FILES = {
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 
 function measure(name, dir) {
-  const [info] = JSON.parse(
+  const packed = JSON.parse(
     execFileSync(npm, ['pack', name, '--json', '--pack-destination', dir], {
       encoding: 'utf8',
     }),
   );
+  // npm 10/11: an array. npm 12: an object keyed by package name.
+  const info = Array.isArray(packed)
+    ? packed[0]
+    : (packed[name] ?? Object.values(packed)[0]);
+  if (!info?.filename) {
+    throw new Error(
+      `Unexpected npm pack output for ${name}: ${JSON.stringify(packed)}`,
+    );
+  }
   const out = join(dir, name);
   execFileSync('mkdir', ['-p', out]);
   execFileSync('tar', ['xzf', join(dir, info.filename), '-C', out]);
