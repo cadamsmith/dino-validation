@@ -16,20 +16,31 @@
     "THIRD_PARTY_NOTICES.md"
   ],
   "main": "dist/dv.js",
-  "module": "dist/dv.esm.js",
+  "module": "dist/dv.esm.mjs",
   "types": "dist/types/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/types/index.d.ts",
-      "import": "./dist/dv.esm.js",
-      "require": "./dist/dv.js",
-      "default": "./dist/dv.esm.js"
+      "import": {
+        "types": "./dist/types/index.d.mts",
+        "default": "./dist/dv.esm.mjs"
+      },
+      "require": {
+        "types": "./dist/types/index.d.ts",
+        "default": "./dist/dv.js"
+      },
+      "default": "./dist/dv.esm.mjs"
     },
+    "./dist/*": "./dist/*",
     "./unobtrusive": {
-      "types": "./dist/types/unobtrusive.d.ts",
-      "import": "./dist/dv.unobtrusive.esm.js",
-      "require": "./dist/dv.unobtrusive.js",
-      "default": "./dist/dv.unobtrusive.esm.js"
+      "import": {
+        "types": "./dist/types/unobtrusive.d.mts",
+        "default": "./dist/dv.unobtrusive.esm.mjs"
+      },
+      "require": {
+        "types": "./dist/types/unobtrusive.d.ts",
+        "default": "./dist/dv.unobtrusive.js"
+      },
+      "default": "./dist/dv.unobtrusive.esm.mjs"
     }
   },
   "license": "MIT",
@@ -75,7 +86,7 @@
   "scripts": {
     "ci": "npm run build:ci && npm run check-format && npm run test",
     "clean": "rimraf dist",
-    "build": "npm run clean && npm run type-check && rollup -c --configPlugin typescript",
+    "build": "npm run clean && npm run type-check && rollup -c --configPlugin typescript && node scripts/emit-mts.mjs",
     "build:ci": "cross-env BUILD_MODE=ci npm run build",
     "build:release": "cross-env BUILD_MODE=release npm run build",
     "build:full": "cross-env BUILD_MODE=full npm run build",
@@ -89,12 +100,12 @@
     "check-format": "prettier --check .",
     "type-check": "tsc --noEmit",
     "type-check-tests": "tsc --noEmit -p tests/tsconfig.json",
-    "size": "npm pack --dry-run && echo '' && echo 'Individual file sizes (gzipped):' && for file in dist/dv.js dist/dv.min.js dist/dv.esm.js; do gzip -c $file | wc -c | awk -v name=$(basename $file) '{printf \"  %-15s %6.1f KB\\n\", name, $1/1024}'; done",
+    "size": "npm pack --dry-run && echo '' && echo 'Individual file sizes (gzipped):' && for file in dist/dv.js dist/dv.min.js dist/dv.esm.mjs; do gzip -c $file | wc -c | awk -v name=$(basename $file) '{printf \"  %-15s %6.1f KB\\n\", name, $1/1024}'; done",
     "examples": "http-server . -p 8080 -o /examples",
     "prepare": "husky",
     "check-size": "node scripts/check-size.mjs",
     "check-docs": "node --no-warnings scripts/check-docs.mjs",
-    "check-package": "publint && attw --pack . --profile node16 --ignore-rules unexpected-module-syntax",
+    "check-package": "publint && attw --pack . --profile node16 && node scripts/check-node-esm.mjs",
     "size:readme": "node scripts/update-size-table.mjs"
   }
 }

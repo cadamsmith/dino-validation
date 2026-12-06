@@ -134,7 +134,7 @@ function coreBuilds(): RollupOptions[] {
         { ...umd, entryFileNames: 'dv.min.js', plugins: [minify(true)] },
         {
           dir: 'dist',
-          entryFileNames: 'dv.esm.js',
+          entryFileNames: 'dv.esm.mjs',
           format: 'esm',
           banner,
           sourcemap: true,
@@ -189,11 +189,11 @@ function unobtrusiveBuilds(): RollupOptions[] {
         },
         {
           dir: 'dist',
-          entryFileNames: 'dv.unobtrusive.esm.js',
+          entryFileNames: 'dv.unobtrusive.esm.mjs',
           format: 'esm',
           banner: unobtrusiveBanner,
           sourcemap: true,
-          paths: { [core]: './dv.esm.js' },
+          paths: { [core]: './dv.esm.mjs' },
         },
       ],
     },
@@ -229,10 +229,13 @@ function localizationBuilds(locale = ''): RollupOptions[] {
         },
         {
           dir: 'dist',
-          entryFileNames: `localization/${fileName}.esm.js`,
+          entryFileNames: `localization/${fileName}.esm.mjs`,
           format: 'esm',
           banner,
           sourcemap: true,
+          // the core ESM build, as an explicit file: a bare directory import
+          // ('../..') doesn't resolve in Node or browsers (relative to dist/)
+          paths: () => './dv.esm.mjs',
         },
       ],
     };

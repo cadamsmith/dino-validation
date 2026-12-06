@@ -579,7 +579,7 @@ test('ESM build shares the core module', async ({ page }) => {
     field.setAttribute('data-val', 'true');
     field.setAttribute('data-val-required', 'Field is required.');
 
-    const path = '../../dist/dv.unobtrusive.esm.js';
+    const path = '../../dist/dv.unobtrusive.esm.mjs';
     const unobtrusive = await import(path);
     unobtrusive.parse(form);
 

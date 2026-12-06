@@ -24,7 +24,7 @@ dino-validation includes pre-built localization files.
 
 ```javascript
 import dv from 'dino-validation';
-import 'dino-validation/dist/localization/messages_fr.esm.js';
+import 'dino-validation/dist/localization/messages_fr.esm.mjs';
 
 // French messages are now loaded
 dv.validate('#myForm', { ... });
