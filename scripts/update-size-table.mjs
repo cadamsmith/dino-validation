@@ -2,8 +2,11 @@
 // Regenerates the size comparison table in README.md from the packages
 // published on npm, so the numbers never depend on a third-party badge service.
 //
-// Usage: node scripts/update-size-table.mjs [--check]
+// Usage: node scripts/update-size-table.mjs [--check] [--local]
 //   --check  exit 1 instead of writing when the table is out of date
+//   --local  measure dino-validation from the local dist/ build and
+//            package.json version instead of npm (used at release time, so the
+//            README shipped in the package describes the version it ships with)
 
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -40,10 +43,21 @@ function measure(name, dir) {
 
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
 
+function measureLocal() {
+  const { version } = JSON.parse(
+    readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+  );
+  const src = readFileSync(
+    new URL(`../${FILES['dino-validation']}`, import.meta.url),
+  );
+  return { version, bytes: gzipSync(src, { level: 9 }).length };
+}
+
+const local = process.argv.includes('--local');
 const dir = mkdtempSync(join(tmpdir(), 'size-table-'));
 let dv, jqv, jq;
 try {
-  dv = measure('dino-validation', dir);
+  dv = local ? measureLocal() : measure('dino-validation', dir);
   jqv = measure('jquery-validation', dir);
   jq = measure('jquery', dir);
 } finally {
