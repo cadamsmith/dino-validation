@@ -42,6 +42,7 @@ npm install
 - `npm run build:ci` - CI build (core + French localization + test lib)
 - `npm run build:full` - Full build (all localizations)
 - `npm test` - Run all tests
+- `npm run test:coverage` - Run the Chromium tests and report coverage of `src/`
 - `npm run test:min` - Run all tests against the minified builds (`.min.js`)
 - `npm run format` - Format code with Prettier
 - `npm run check-format` - Check code formatting
@@ -134,6 +135,7 @@ npm run test:webkit
 - Add tests for new features
 - Add regression tests for bug fixes
 - Update existing tests if behavior changes
+- `npm run test:coverage` measures how much of `src/` the tests run (Chromium, report in `coverage/index.html`). CI shows the numbers in each run's summary
 
 ## pull request process
 

@@ -11,3 +11,4 @@ dist
 /playwright/.auth/
 /tests/lib/dv-test-lib.js
 /tests/lib/dv-test-lib.js.map
+coverage/
