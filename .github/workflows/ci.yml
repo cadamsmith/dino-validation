@@ -37,6 +37,15 @@ jobs:
       - name: Type-check tests
         run: npm run type-check-tests
 
+      - name: Check size budget
+        run: npm run check-size
+
+      - name: Check docs against the code
+        run: npm run check-docs
+
+      - name: Check package exports and types
+        run: npm run check-package
+
   # one job per Playwright project, so they run in parallel
   test:
     name: test (${{ matrix.name }})
