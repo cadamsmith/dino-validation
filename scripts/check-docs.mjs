@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Fails when the docs disagree with the code about the built-in methods:
 // the "N built-in" counts and the per-method sections in docs/methods.md.
-// Run after a build (it reads dist/dv.esm.js).
+// Run after a build (it reads dist/dv.esm.mjs).
 
 import { readFileSync } from 'node:fs';
-import dv from '../dist/dv.esm.js';
+import dv from '../dist/dv.esm.mjs';
 
 const read = (path) =>
   readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');

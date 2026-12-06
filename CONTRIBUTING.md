@@ -181,7 +181,7 @@ dino-validation/
 ├── dist/                     # Built files (generated)
 │   ├── dv.js                 # UMD build
 │   ├── dv.min.js             # UMD minified
-│   ├── dv.esm.js             # ESM build
+│   ├── dv.esm.mjs             # ESM build
 │   ├── types/                # TypeScript type definitions
 │   └── localization/         # Localization builds
 ├── .github/
