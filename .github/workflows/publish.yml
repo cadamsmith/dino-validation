@@ -43,5 +43,8 @@ jobs:
       - name: Build package
         run: npm run build:release
 
+      - name: Update README size table for this release
+        run: npm run size:readme -- --local
+
       - name: Publish to npm
         run: npm publish --provenance --access public
