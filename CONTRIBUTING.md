@@ -157,6 +157,17 @@ npm run test:webkit
 - [ ] Documentation is updated (if needed)
 - [ ] PR description clearly describes the changes
 
+## releasing
+
+For maintainers:
+
+1. Run the **Prepare release** workflow (Actions tab, or `gh workflow run release-prepare.yml -f bump=patch`). It opens a `chore(release): vX.Y.Z` pull request that bumps `package.json` and `package-lock.json`.
+2. Merge that pull request once CI passes.
+3. Publish the release: `gh release create vX.Y.Z --generate-notes --title vX.Y.Z`. This runs `publish.yml`, which refuses to publish if the tag doesn't match `package.json`, runs the CI checks, builds and publishes to npm.
+4. The **Update README size table** workflow then opens a pull request that syncs the size table in `main`.
+
+Step 3 is manual because tags are protected by a repository ruleset.
+
 ## project structure
 
 ```
@@ -181,7 +192,7 @@ dino-validation/
 ├── dist/                     # Built files (generated)
 │   ├── dv.js                 # UMD build
 │   ├── dv.min.js             # UMD minified
-│   ├── dv.esm.mjs             # ESM build
+│   ├── dv.esm.mjs            # ESM build
 │   ├── types/                # TypeScript type definitions
 │   └── localization/         # Localization builds
 ├── .github/
