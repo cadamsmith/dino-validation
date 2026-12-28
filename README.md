@@ -105,7 +105,7 @@ dino-validation is **significantly smaller** than the jQuery-based alternative:
 | Library                                       | Size (minified + gzipped)      | Dependencies    |
 | --------------------------------------------- | ------------------------------ | --------------- |
 | **dino-validation** 1.0.0                     | **8.9 KB**                     | None ✓          |
-| **jquery-validation** 1.22.1 (+ jQuery 4.1.0) | 8.2 KB + 27.0 KB = **35.1 KB** | Requires jQuery |
+| **jquery-validation** 1.23.0 (+ jQuery 4.1.0) | 8.9 KB + 27.0 KB = **35.9 KB** | Requires jQuery |
 
 <!-- size-table:end -->
 
